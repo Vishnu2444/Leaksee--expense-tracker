@@ -403,28 +403,48 @@ def show_category_management_dialog(
     main_dialog = ft.AlertDialog(
         modal=True,
         bgcolor=bg_color,
-        content_padding=ft.Padding.all(16),
+        inset_padding=ft.Padding.symmetric(horizontal=16, vertical=24),
+        content_padding=ft.Padding.all(14),
         shape=ft.RoundedRectangleBorder(radius=24),
         content=ft.Container(
-            width=420,
-            height=620,
+            width=360,
+            height=600,
             content=ft.Column(
                 spacing=14,
                 controls=[
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
-                                spacing=8,
+                                expand=True,
+                                spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
-                                    ft.IconButton(ft.Icons.CLOSE, icon_color=text_primary, icon_size=20, on_click=_close),
-                                    ft.Text("Categories & Labels", size=18, weight=ft.FontWeight.W_800, color=text_primary),
+                                    ft.IconButton(
+                                        ft.Icons.CLOSE,
+                                        icon_color=text_primary,
+                                        icon_size=20,
+                                        padding=ft.Padding.all(4),
+                                        width=32,
+                                        height=32,
+                                        on_click=_close,
+                                    ),
+                                    ft.Text(
+                                        "Categories & Labels",
+                                        size=16,
+                                        weight=ft.FontWeight.W_800,
+                                        color=text_primary,
+                                        expand=True,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
                                 ],
                             ),
                             ft.Container(
                                 gradient=ft.LinearGradient(colors=[accent_purple, "#6D28D9"]),
                                 border_radius=14,
-                                padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+                                padding=ft.Padding.symmetric(horizontal=10, vertical=6),
                                 ink=True,
                                 on_click=_open_new_category_dialog,
                                 content=ft.Row(

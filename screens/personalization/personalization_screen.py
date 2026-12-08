@@ -9,10 +9,7 @@ Matches Settings screen:
     - Profession • Location & User Email
     - Quick metrics ribbon: Monthly Budget (editable) & Tracked Since
 - 2. AI & Automation:
-    - Cloud AI (Google Gemini) switch (integrated with ai_service.py)
-    - AI Peer Insights switch (persistent)
     - Smart Categorization switch (persistent)
-    - AI Voice & Floating Bar switch (persistent)
     - Data Privacy & Storage disclosure dialog
 - 3. Preferences & Region:
     - Primary Currency selector dialog
@@ -116,25 +113,10 @@ class PersonalizationView:
         self._on_dir_selected_callback: Optional[Callable[[str], None]] = None
 
         # Switches for AI & Security
-        self._cloud_ai_switch = ft.Switch(
-            value=False,
-            active_color=COLOR_PRIMARY,
-            on_change=lambda e: self._on_switch_toggle("cloud_ai_enabled", "Cloud AI (Google Gemini)", e),
-        )
-        self._peer_insights_switch = ft.Switch(
-            value=True,
-            active_color=COLOR_PRIMARY,
-            on_change=lambda e: self._on_switch_toggle("ai_peer_insights_enabled", "AI Peer Insights", e),
-        )
         self._smart_cat_switch = ft.Switch(
             value=True,
             active_color=COLOR_PRIMARY,
             on_change=lambda e: self._on_switch_toggle("smart_categorization_enabled", "Smart Categorization", e),
-        )
-        self._ai_voice_switch = ft.Switch(
-            value=True,
-            active_color=COLOR_PRIMARY,
-            on_change=lambda e: self._on_switch_toggle("ai_voice_bar_enabled", "AI Voice & Floating Bar", e),
         )
         self._biometric_switch = ft.Switch(
             value=False,
@@ -256,7 +238,6 @@ class PersonalizationView:
             try:
                 self._theme_icon.update()
                 self._theme_buttons_row.update()
-                self._page.update()
             except Exception:
                 pass
 
@@ -397,13 +378,18 @@ class PersonalizationView:
             dialog.open = False
             self._page.update()
 
+        is_dark = theme_manager.is_dark()
+        dlg_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        dlg_text = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=dlg_bg,
             title=ft.Row(
                 spacing=8,
                 controls=[
                     ft.Icon(ft.Icons.SHIELD_OUTLINED, color=COLOR_PRIMARY, size=22),
-                    ft.Text("Privacy & Storage Disclosure", weight=ft.FontWeight.W_700, size=16),
+                    ft.Text("Privacy & Storage Disclosure", weight=ft.FontWeight.W_700, size=16, color=dlg_text),
                 ],
             ),
             content=ft.Container(
@@ -416,7 +402,7 @@ class PersonalizationView:
                         ft.Text(
                             "Leaksee is engineered with privacy-first and deterministic local computing principles:",
                             size=12,
-                            color=COLOR_ON_SURFACE,
+                            color=dlg_text,
                         ),
                         ft.Container(
                             bgcolor=f"{COLOR_PRIMARY}12",
@@ -430,7 +416,7 @@ class PersonalizationView:
                                     ft.Text(
                                         "All your transactions, categories, budgets, and profile records are stored exclusively in a secure, sandboxed on-device database.",
                                         size=11,
-                                        color=COLOR_ON_SURFACE,
+                                        color=dlg_text,
                                     ),
                                 ],
                             ),
@@ -447,7 +433,7 @@ class PersonalizationView:
                                     ft.Text(
                                         "All balances, surplus, 50-30-20 splits, and burn calculations run locally using integer minor units. No cloud service is ever needed for your financial figures.",
                                         size=11,
-                                        color=COLOR_ON_SURFACE,
+                                        color=dlg_text,
                                     ),
                                 ],
                             ),
@@ -460,11 +446,11 @@ class PersonalizationView:
                             content=ft.Column(
                                 spacing=6,
                                 controls=[
-                                    ft.Text("🔒 Opt-In Cloud AI", size=12, weight=ft.FontWeight.W_700, color=COLOR_SECONDARY),
+                                    ft.Text("🔒 Local Offline Engine", size=12, weight=ft.FontWeight.W_700, color=COLOR_SECONDARY),
                                     ft.Text(
-                                        "Cloud AI (Google Gemini) can be toggled on or off anytime. When off, Leaksee uses an offline rule engine with zero external network traffic.",
+                                        "Leaksee runs its financial assistant locally using an offline rule engine with zero external network traffic.",
                                         size=11,
-                                        color=COLOR_ON_SURFACE,
+                                        color=dlg_text,
                                     ),
                                 ],
                             ),
@@ -1678,32 +1664,11 @@ class PersonalizationView:
                     ),
                     ft.Divider(color=border_col, height=12),
                     _switch_item_row(
-                        "Cloud AI (Google Gemini)",
-                        "Conversational assistant (fallback to local if off)",
-                        ft.Icons.CLOUD_DONE,
-                        COLOR_PRIMARY,
-                        self._cloud_ai_switch,
-                    ),
-                    _switch_item_row(
-                        "AI Peer Insights",
-                        "Compare spending with tech peer benchmarks",
-                        ft.Icons.AUTO_AWESOME,
-                        COLOR_PRIMARY,
-                        self._peer_insights_switch,
-                    ),
-                    _switch_item_row(
                         "Smart Categorization",
                         "Auto-detect merchant & tax deductions",
                         ft.Icons.CATEGORY,
                         COLOR_SECONDARY,
                         self._smart_cat_switch,
-                    ),
-                    _switch_item_row(
-                        "AI Voice & Floating Bar",
-                        "Quick access conversational financial agent",
-                        ft.Icons.MIC,
-                        COLOR_PRIMARY,
-                        self._ai_voice_switch,
                     ),
                     _privacy_row(),
                 ],
@@ -2071,10 +2036,7 @@ class PersonalizationView:
                     self._tracked_since_text.value = "Jan 2026"
 
             # Sync Switches with persisted preferences
-            self._cloud_ai_switch.value = (self._profile_service.get_preference(user_id, "cloud_ai_enabled", "false") or "").lower() == "true"
-            self._peer_insights_switch.value = (self._profile_service.get_preference(user_id, "ai_peer_insights_enabled", "true") or "").lower() == "true"
             self._smart_cat_switch.value = (self._profile_service.get_preference(user_id, "smart_categorization_enabled", "true") or "").lower() == "true"
-            self._ai_voice_switch.value = (self._profile_service.get_preference(user_id, "ai_voice_bar_enabled", "true") or "").lower() == "true"
             self._biometric_switch.value = (self._profile_service.get_preference(user_id, "biometric_enabled", "false") or "").lower() == "true"
 
             # Sync preference pills and dynamic subtitles

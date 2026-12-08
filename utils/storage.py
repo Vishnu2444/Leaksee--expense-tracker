@@ -140,27 +140,84 @@ def _ensure_writable_directory(path: Path) -> None:
         raise StorageError(f"Application storage directory at '{path}' is not writable: {exc}") from exc
 
 
+def _copy_sqlite_bundle(src_db: Path, dst_db: Path) -> None:
+    """Copy a SQLite database file along with any sibling WAL/SHM files."""
+    import shutil
+
+    shutil.copy2(src_db, dst_db)
+    for suffix in ("-wal", "-shm"):
+        sidecar = Path(f"{src_db}{suffix}")
+        if sidecar.exists():
+            shutil.copy2(sidecar, Path(f"{dst_db}{suffix}"))
+
+
+def _legacy_db_candidates(data_dir: Path) -> list[Path]:
+    """Collect possible legacy/pre-update DB paths inside app-private storage."""
+    candidates: list[Path] = [data_dir / "spendora.db"]
+
+    flet_storage = os.environ.get("FLET_APP_STORAGE_DATA")
+    if flet_storage:
+        fs_path = Path(flet_storage).resolve()
+        candidates.extend([
+            fs_path / "spendora" / "leaksee.db",
+            fs_path / "spendora" / "spendora.db",
+            fs_path / "leaksee.db",
+            fs_path / "spendora.db",
+            fs_path.parent / "leaksee" / "leaksee.db",
+            fs_path.parent / "leaksee" / "spendora.db",
+        ])
+
+    if is_android():
+        py_home = os.environ.get("PYTHONHOME")
+        if py_home:
+            try:
+                p_dir = Path(py_home).parent / "leaksee"
+                candidates.extend([p_dir / "leaksee.db", p_dir / "spendora.db"])
+            except Exception:
+                pass
+        files_dir = os.environ.get("FILESDIR")
+        if files_dir:
+            try:
+                f_dir = Path(files_dir).resolve() / "leaksee"
+                candidates.extend([f_dir / "leaksee.db", f_dir / "spendora.db"])
+            except Exception:
+                pass
+
+    # Deduplicate while preserving order
+    seen: set[Path] = set()
+    unique: list[Path] = []
+    for cand in candidates:
+        try:
+            resolved = cand.resolve()
+        except Exception:
+            resolved = cand
+        if resolved not in seen:
+            seen.add(resolved)
+            unique.append(cand)
+    return unique
+
+
 def get_database_path() -> Path:
     """Return the absolute path to the SQLite database file."""
     data_dir = get_data_dir()
     db_file = data_dir / "leaksee.db"
-    legacy_file = data_dir / "spendora.db"
 
-    # Auto-migrate existing spendora.db to leaksee.db if leaksee.db doesn't exist yet
-    if not db_file.exists() and legacy_file.exists():
-        try:
-            import shutil
-            shutil.copy2(legacy_file, db_file)
-            legacy_wal = data_dir / "spendora.db-wal"
-            legacy_shm = data_dir / "spendora.db-shm"
-            if legacy_wal.exists():
-                shutil.copy2(legacy_wal, data_dir / "leaksee.db-wal")
-            if legacy_shm.exists():
-                shutil.copy2(legacy_shm, data_dir / "leaksee.db-shm")
-            logger.info("Auto-migrated spendora.db to leaksee.db successfully.")
-        except Exception as exc:
-            logger.warning("Could not auto-migrate spendora.db to leaksee.db: %s", exc)
-            return legacy_file
+    # Auto-migrate existing legacy database (e.g. spendora.db or prior storage path)
+    # if leaksee.db does not exist yet or is empty (0 bytes).
+    needs_migration = (not db_file.exists()) or (db_file.stat().st_size == 0)
+    if needs_migration:
+        for legacy_file in _legacy_db_candidates(data_dir):
+            if legacy_file == db_file:
+                continue
+            try:
+                if legacy_file.exists() and legacy_file.stat().st_size > 0:
+                    _copy_sqlite_bundle(legacy_file, db_file)
+                    logger.info("Auto-migrated database from %s to %s.", legacy_file, db_file)
+                    break
+            except Exception as exc:
+                logger.warning("Could not auto-migrate %s to %s: %s", legacy_file, db_file, exc)
+                if legacy_file.name == "spendora.db" and legacy_file.parent == data_dir:
+                    return legacy_file
 
     return db_file
 

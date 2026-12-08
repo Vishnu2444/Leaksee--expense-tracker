@@ -95,6 +95,8 @@ from services.category_service import CategoryService
 from services.profile_service import ProfileService
 from services.transaction_service import TransactionService
 from utils.formatting import format_currency
+from utils.pdf_export import generate_audit_pdf_bytes
+from utils.storage import get_data_dir
 
 logger = logging.getLogger(__name__)
 
@@ -130,15 +132,23 @@ class AnalyticsView:
         self._cal_year = today.year
         self._cal_month = today.month
         self._selected_day = today.day
+        self._calendar_active_days: set[int] = set()
 
         # Dynamic Controls - Calculator Tab
         self._month_title = ft.Text(
-            f"{calendar.month_name[self._cal_month]} {self._cal_year}",
-            size=16,
+            f"{calendar.month_abbr[self._cal_month]} {self._cal_year}",
+            size=14,
             weight=ft.FontWeight.W_700,
             color=COLOR_ON_SURFACE,
         )
         self._calendar_grid = ft.Column(spacing=6)
+        self._cal_month_inflow_lbl = ft.Text(
+            f"{calendar.month_abbr[self._cal_month]} {self._cal_year}", size=10, color="#FFFFFFCC"
+        )
+        self._cal_month_outflow_lbl = ft.Text(
+            f"{calendar.month_abbr[self._cal_month]} {self._cal_year}", size=10, color="#FFFFFFCC"
+        )
+        self._selected_date_insights_container = ft.Container()
         self._salary_card_val = ft.Text("₹0.00", size=22, weight=ft.FontWeight.W_800, color=COLOR_ON_PRIMARY)
         self._expense_card_val = ft.Text("₹0.00", size=22, weight=ft.FontWeight.W_800, color=COLOR_ON_PRIMARY)
         self._donut_chart_container = ft.Container(height=180, alignment=ft.Alignment.CENTER)
@@ -430,18 +440,154 @@ class AnalyticsView:
         except Exception:
             pass
 
-    def _on_export_pdf(self, e=None) -> None:
-        if self._page:
-            self._page.snack_bar = ft.SnackBar(
-                ft.Text("Financial Audit Report exported successfully as PDF.", color="#FFFFFF"),
-                bgcolor="#10B981",
-                duration=2500,
-            )
-            self._page.snack_bar.open = True
+    def _show_snackbar(self, message: str, bgcolor: str = "#10B981", duration: int = 3000) -> None:
+        if not self._page:
+            return
+        sb = ft.SnackBar(
+            ft.Text(message, color="#FFFFFF"),
+            bgcolor=bgcolor,
+            duration=duration,
+        )
+        try:
+            if hasattr(self._page, "overlay"):
+                self._page.overlay.append(sb)
+            self._page.snack_bar = sb
+            sb.open = True
+            self._page.update()
+        except Exception:
+            pass
+
+    def _get_export_dir(self, user_id: int) -> str:
+        pref_path = self._profile_service.get_preference(user_id, "export_download_path")
+        if pref_path and pref_path.strip():
+            candidate = os.path.abspath(os.path.expanduser(pref_path.strip()))
             try:
-                self._page.update()
+                os.makedirs(candidate, exist_ok=True)
+                probe = os.path.join(candidate, ".leaksee_write_probe")
+                with open(probe, "wb") as f:
+                    f.write(b"1")
+                os.remove(probe)
+                return candidate
             except Exception:
                 pass
+        data_dir = str(get_data_dir())
+        os.makedirs(data_dir, exist_ok=True)
+        return data_dir
+
+    def _launch_save_picker(self, filename: str, data_bytes: bytes, ext: str) -> None:
+        if not isinstance(self._page, ft.Page) or not hasattr(self._page, "run_task"):
+            return
+
+        async def _save_async():
+            try:
+                picker = ft.FilePicker()
+                if hasattr(self._page, "services") and picker not in self._page.services:
+                    self._page.services.append(picker)
+                    self._page.update()
+                picked = await picker.save_file(
+                    dialog_title=f"Save Audit {ext.upper()}",
+                    file_name=filename,
+                    file_type=ft.FilePickerFileType.CUSTOM,
+                    allowed_extensions=[ext],
+                    src_bytes=data_bytes,
+                )
+                if picked:
+                    self._show_snackbar(f"Saved {filename} to {picked}", "#10B981")
+            except Exception as ex:
+                logger.warning("Native file save picker skipped/failed: %s", ex)
+
+        try:
+            self._page.run_task(_save_async)
+        except Exception as ex:
+            logger.warning("Could not schedule save picker task: %s", ex)
+
+    def _on_export_pdf(self, e=None) -> str:
+        """Generate a real Financial Audit PDF report and save it to storage / native save dialog."""
+        try:
+            user_id = self._user.id if self._user else 1
+            user_name = self._user.name if self._user and self._user.name else "User"
+            profession = self._user.profession if self._user and self._user.profession else "Individual"
+            currency = self._user.currency if self._user and self._user.currency else DEFAULT_CURRENCY
+
+            if self._ledger_start_date:
+                from database.database import get_session
+                from database.repositories.transaction_repository import TransactionRepository
+
+                with get_session() as session:
+                    repo = TransactionRepository(session)
+                    opening_paise = repo.get_balance_before(user_id, self._ledger_start_date)
+            else:
+                opening_paise = 0
+
+            all_txns = self._transaction_service.list_transactions(
+                user_id=user_id,
+                start_date=self._ledger_start_date,
+                end_date=self._ledger_end_date,
+            )
+            chrono_txns = sorted(all_txns, key=lambda t: (t.transaction_date, t.id))
+            bal = opening_paise
+            total_credits_paise = 0
+            total_debits_paise = 0
+            journal_entries: list[tuple[Transaction, int]] = []
+            for t in chrono_txns:
+                if t.transaction_type == TransactionType.INCOME:
+                    bal += t.amount_paise
+                    total_credits_paise += t.amount_paise
+                else:
+                    bal -= t.amount_paise
+                    total_debits_paise += t.amount_paise
+                journal_entries.append((t, bal))
+
+            filtered_entries: list[tuple[Transaction, int]] = []
+            for t, run_bal in journal_entries:
+                if self._ledger_type_filter == "INCOME" and t.transaction_type != TransactionType.INCOME:
+                    continue
+                if self._ledger_type_filter == "EXPENSE" and t.transaction_type != TransactionType.EXPENSE:
+                    continue
+                if self._ledger_category_filter is not None and t.category_id != self._ledger_category_filter:
+                    continue
+                if self._ledger_search_query:
+                    q = self._ledger_search_query
+                    desc = (t.description or "").lower()
+                    notes = (t.notes or "").lower()
+                    cat_name = (t.category.name if t.category else "").lower()
+                    if q not in desc and q not in notes and q not in cat_name:
+                        continue
+                filtered_entries.append((t, run_bal))
+
+            if self._ledger_sort_desc:
+                filtered_entries.reverse()
+
+            pdf_bytes = generate_audit_pdf_bytes(
+                user_name=user_name,
+                profession=profession,
+                currency=currency,
+                start_date=self._ledger_start_date,
+                end_date=self._ledger_end_date,
+                opening_balance_paise=opening_paise,
+                total_credits_paise=total_credits_paise,
+                total_debits_paise=total_debits_paise,
+                closing_balance_paise=bal,
+                entries=filtered_entries,
+            )
+
+            export_dir = self._get_export_dir(user_id)
+            ts_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = f"leaksee_audit_{ts_str}.pdf"
+            pdf_path = os.path.abspath(os.path.join(export_dir, filename))
+            with open(pdf_path, "wb") as f:
+                f.write(pdf_bytes)
+
+            self._show_snackbar(
+                f"Audit PDF ready: {filename} ({len(filtered_entries)} entries)",
+                "#10B981",
+            )
+            self._launch_save_picker(filename, pdf_bytes, "pdf")
+            return pdf_path
+        except Exception as ex:
+            logger.error("Failed to export audit PDF: %s", ex, exc_info=True)
+            self._show_snackbar(f"PDF export failed: {ex}", COLOR_ERROR)
+            return ""
 
     def _on_simulate_scenario(self, e) -> None:
         if self._page:
@@ -545,6 +691,8 @@ class AnalyticsView:
     # ------------------------------------------------------------------
 
     def _change_month(self, delta: int) -> None:
+        import calendar as cal_mod
+
         self._cal_month += delta
         if self._cal_month > 12:
             self._cal_month = 1
@@ -552,7 +700,9 @@ class AnalyticsView:
         elif self._cal_month < 1:
             self._cal_month = 12
             self._cal_year -= 1
-        self._month_title.value = f"{calendar.month_name[self._cal_month]} {self._cal_year}"
+        _, last_day = cal_mod.monthrange(self._cal_year, self._cal_month)
+        self._selected_day = min(self._selected_day, last_day)
+        self._month_title.value = f"{calendar.month_abbr[self._cal_month]} {self._cal_year}"
         self._render_calendar_days()
         try:
             self._month_title.update()
@@ -563,15 +713,28 @@ class AnalyticsView:
 
     def _select_day(self, day: int) -> None:
         self._selected_day = day
+        selected_date = date(self._cal_year, self._cal_month, day)
+        self._calc_from_date = selected_date
+        self._calc_to_date = selected_date
+        self._calc_period_key = "SELECTED_DAY"
         self._render_calendar_days()
         try:
             self._calendar_grid.update()
         except Exception:
             pass
+        self._calculate_expenses_for_date_range(
+            selected_date,
+            selected_date,
+            show_snackbar=False,
+            preserve_zero=True,
+        )
         self.refresh()
 
     def _render_calendar_days(self) -> None:
         self._calendar_grid.controls.clear()
+        is_dark = theme_manager.is_dark()
+        day_text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        header_col = "#94A3B8" if is_dark else COLOR_OUTLINE
 
         # Day header row: S M T W T F S
         header_row = ft.Row(
@@ -581,7 +744,7 @@ class AnalyticsView:
                     day,
                     size=11,
                     weight=ft.FontWeight.W_700,
-                    color=COLOR_OUTLINE,
+                    color=header_col,
                     width=28,
                     text_align=ft.TextAlign.CENTER,
                 )
@@ -595,12 +758,13 @@ class AnalyticsView:
             day_cells = []
             for day in week:
                 if day == 0:
-                    day_cells.append(ft.Container(width=28, height=28))
+                    day_cells.append(ft.Container(width=28, height=30))
                 else:
                     is_selected = day == self._selected_day
+                    has_activity = day in self._calendar_active_days
                     cell = ft.Container(
                         width=28,
-                        height=28,
+                        height=30,
                         border_radius=14,
                         bgcolor=COLOR_SECONDARY if is_selected else None,
                         alignment=ft.Alignment.CENTER,
@@ -611,11 +775,26 @@ class AnalyticsView:
                             if is_selected
                             else None
                         ),
-                        content=ft.Text(
-                            str(day),
-                            size=12,
-                            weight=ft.FontWeight.W_700 if is_selected else ft.FontWeight.W_500,
-                            color=COLOR_ON_PRIMARY if is_selected else COLOR_ON_SURFACE,
+                        content=ft.Column(
+                            spacing=1,
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                            tight=True,
+                            controls=[
+                                ft.Text(
+                                    str(day),
+                                    size=12,
+                                    weight=ft.FontWeight.W_700 if is_selected else ft.FontWeight.W_500,
+                                    color=COLOR_ON_PRIMARY if is_selected else day_text_col,
+                                ),
+                                ft.Container(
+                                    width=4,
+                                    height=4,
+                                    border_radius=2,
+                                    bgcolor="#FFFFFF" if is_selected else COLOR_PRIMARY,
+                                    visible=has_activity,
+                                ),
+                            ],
                         ),
                         ink=True,
                         on_click=lambda e, d=day: self._select_day(d),
@@ -726,8 +905,9 @@ class AnalyticsView:
                 f"Trim variable spend by ~{cut_needed}% to reach break-even."
             )
         else:
+            is_dark = theme_manager.is_dark()
             self._calc_net_amount.value = f"{sym}0.00"
-            self._calc_net_amount.color = COLOR_ON_SURFACE
+            self._calc_net_amount.color = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
             self._calc_status_badge.value = "BREAK-EVEN (0.0%)"
             self._calc_status_badge.color = COLOR_SECONDARY
             self._calc_status_icon.name = ft.Icons.BALANCE
@@ -785,12 +965,14 @@ class AnalyticsView:
                 f"({sym}{abs(delta_surplus_annual):,.0f} less saved per year)."
             )
         else:
+            is_dark = theme_manager.is_dark()
+            neutral_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
             self._calc_scenario_monthly_delta.value = f"{sym}0.00 / mo"
-            self._calc_scenario_monthly_delta.color = COLOR_ON_SURFACE
+            self._calc_scenario_monthly_delta.color = neutral_col
             self._calc_scenario_annual_delta.value = f"{sym}0 / yr"
-            self._calc_scenario_annual_delta.color = COLOR_ON_SURFACE
+            self._calc_scenario_annual_delta.color = neutral_col
             self._calc_scenario_badge.value = "BASELINE (0% DELTA)"
-            self._calc_scenario_badge.color = COLOR_OUTLINE
+            self._calc_scenario_badge.color = "#94A3B8" if is_dark else COLOR_OUTLINE
             self._calc_scenario_summary_text.value = (
                 "Baseline scenario: 0% adjustment matches your active period inputs."
             )
@@ -893,6 +1075,7 @@ class AnalyticsView:
         from_d: Optional[date] = None,
         to_d: Optional[date] = None,
         show_snackbar: bool = False,
+        preserve_zero: bool = False,
     ) -> None:
         """Fetch actual expenses and income from database between From Date and To Date."""
         if from_d:
@@ -950,7 +1133,7 @@ class AnalyticsView:
             elif var_total == 0.0 and actual_exp > 0:
                 var_total = round(actual_exp, 2)
 
-            if actual_inc == 0 and actual_exp == 0:
+            if actual_inc == 0 and actual_exp == 0 and not preserve_zero:
                 if not self._calc_income_input.value or float(self._calc_income_input.value or 0) == 0:
                     actual_inc = 50000.0
                     fixed_total = 20000.0
@@ -1007,6 +1190,10 @@ class AnalyticsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._ledger_search_field.text_style = ft.TextStyle(size=13, color=text_col)
+        self._ledger_search_field.hint_style = ft.TextStyle(size=12, color=sub_col)
+        self._ledger_search_field.border_color = border_col
         self._month_title.color = text_col
         self._calc_income_input.text_style = ft.TextStyle(weight=ft.FontWeight.W_700, color=text_col)
         self._calc_income_input.border_color = border_col
@@ -1019,6 +1206,12 @@ class AnalyticsView:
         self._calc_annual_text.color = text_col
         self._calc_insight_text.color = text_col
         self._calc_retained_label.color = sub_col
+        self._calc_from_text.color = text_col
+        self._calc_to_text.color = text_col
+        self._calc_scenario_summary_text.color = sub_col
+        self._trajectory_projection_text.color = sub_col
+        self._cashflow_period_subtitle.color = sub_col
+        self._cashflow_period_subtitle.value = "Past 6 Months"
 
         # ------------------------------------------------------------------
         # CARD 1: Gain / Loss Projection Hero Bento Card
@@ -1385,18 +1578,13 @@ class AnalyticsView:
                     ),
                     ft.Row(spacing=8, controls=[from_date_box, to_date_box]),
                     ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        scroll=ft.ScrollMode.HIDDEN,
+                        spacing=6,
                         controls=[
-                            ft.Row(
-                                spacing=5,
-                                controls=[
-                                    _date_preset_chip("This Month", "THIS_MONTH"),
-                                    _date_preset_chip("Last Month", "LAST_MONTH"),
-                                    _date_preset_chip("30 Days", "LAST_30"),
-                                    _date_preset_chip("90 Days", "LAST_90"),
-                                ],
-                            ),
+                            _date_preset_chip("This Month", "THIS_MONTH"),
+                            _date_preset_chip("Last Month", "LAST_MONTH"),
+                            _date_preset_chip("30 Days", "LAST_30"),
+                            _date_preset_chip("90 Days", "LAST_90"),
                             calc_range_btn,
                         ],
                     ),
@@ -1460,7 +1648,8 @@ class AnalyticsView:
                             ),
                             self._calc_adjustment_slider,
                             ft.Row(
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                scroll=ft.ScrollMode.HIDDEN,
+                                spacing=6,
                                 controls=[
                                     _preset_chip("0% Baseline", 0),
                                     _preset_chip("-10% Frugal", -10),
@@ -1564,7 +1753,7 @@ class AnalyticsView:
                         spacing=5,
                         controls=[
                             ft.Icon(ft.Icons.SAVINGS, size=14, color="#FFFFFFCC"),
-                            ft.Text("Current Month", size=10, color="#FFFFFFCC"),
+                            self._cal_month_inflow_lbl,
                         ],
                     ),
                 ],
@@ -1596,7 +1785,7 @@ class AnalyticsView:
                         spacing=5,
                         controls=[
                             ft.Icon(ft.Icons.PAYMENTS, size=14, color="#FFFFFFCC"),
-                            ft.Text("Current Month", size=10, color="#FFFFFFCC"),
+                            self._cal_month_outflow_lbl,
                         ],
                     ),
                 ],
@@ -1618,22 +1807,37 @@ class AnalyticsView:
                 controls=[
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
+                                expand=True,
                                 spacing=6,
-                                tight=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.Icon(ft.Icons.CALENDAR_MONTH, size=16, color=primary_col),
-                                    ft.Text("MONTHLY LEDGER CALENDAR", size=11, weight=ft.FontWeight.W_800, color=sub_col),
+                                    ft.Text(
+                                        "MONTHLY LEDGER CALENDAR",
+                                        size=11,
+                                        weight=ft.FontWeight.W_800,
+                                        color=sub_col,
+                                        expand=True,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
                                 ],
                             ),
                             ft.Row(
-                                spacing=4,
+                                spacing=2,
+                                tight=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.IconButton(
                                         icon=ft.Icons.CHEVRON_LEFT,
                                         icon_size=18,
                                         icon_color=sub_col,
+                                        padding=ft.Padding.all(2),
+                                        width=28,
+                                        height=28,
                                         on_click=lambda e: self._change_month(-1),
                                     ),
                                     self._month_title,
@@ -1641,6 +1845,9 @@ class AnalyticsView:
                                         icon=ft.Icons.CHEVRON_RIGHT,
                                         icon_size=18,
                                         icon_color=sub_col,
+                                        padding=ft.Padding.all(2),
+                                        width=28,
+                                        height=28,
                                         on_click=lambda e: self._change_month(1),
                                     ),
                                 ],
@@ -1649,6 +1856,7 @@ class AnalyticsView:
                     ),
                     self._calendar_grid,
                     ft.Divider(color=border_col, height=1),
+                    self._selected_date_insights_container,
                     finance_cards_row,
                 ],
             ),
@@ -1670,13 +1878,23 @@ class AnalyticsView:
                 controls=[
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
+                                expand=True,
                                 spacing=6,
-                                tight=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.Icon(ft.Icons.BAR_CHART, size=18, color=primary_col),
-                                    ft.Text("CASH FLOW & SURPLUS BAR CHART", size=11, weight=ft.FontWeight.W_800, color=sub_col),
+                                    ft.Text(
+                                        "CASH FLOW & SURPLUS",
+                                        size=11,
+                                        weight=ft.FontWeight.W_800,
+                                        color=sub_col,
+                                        expand=True,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
                                 ],
                             ),
                             self._cashflow_period_subtitle,
@@ -1815,16 +2033,26 @@ class AnalyticsView:
                 controls=[
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
+                                expand=True,
                                 spacing=6,
-                                tight=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.Icon(ft.Icons.RULE, size=18, color=primary_col),
-                                    ft.Text("50-30-20 BUDGET RULE AUDIT", size=11, weight=ft.FontWeight.W_800, color=sub_col),
+                                    ft.Text(
+                                        "50-30-20 BUDGET AUDIT",
+                                        size=11,
+                                        weight=ft.FontWeight.W_800,
+                                        color=sub_col,
+                                        expand=True,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
                                 ],
                             ),
-                            ft.Text("Benchmark: 50% Needs, 30% Wants, 20% Save", size=9, color=sub_col),
+                            ft.Text("50 / 30 / 20 Target", size=9, color=sub_col),
                         ],
                     ),
                     self._budget_rule_gauge_container,
@@ -1950,14 +2178,15 @@ class AnalyticsView:
         self._ledger_sort_desc = not self._ledger_sort_desc
         self.refresh()
 
-    def _export_ledger_csv(self, e=None) -> None:
-        """Export current filtered ledger entries to a CSV file in data/ directory."""
+    def _export_ledger_csv(self, e=None) -> str:
+        """Export current filtered ledger entries to a CSV file in writable storage."""
         try:
-            os.makedirs("data", exist_ok=True)
-            today_str = date.today().strftime("%Y%m%d_%H%M%S")
-            csv_path = os.path.abspath(os.path.join("data", f"leaksee_ledger_{today_str}.csv"))
-
             user_id = self._user.id if self._user else 1
+            export_dir = self._get_export_dir(user_id)
+            today_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+            filename = f"leaksee_ledger_{today_str}.csv"
+            csv_path = os.path.abspath(os.path.join(export_dir, filename))
+
             currency = self._user.currency if self._user and self._user.currency else DEFAULT_CURRENCY
 
             # Fetch transactions
@@ -2013,24 +2242,19 @@ class AnalyticsView:
                 ])
                 writer.writerows(rows)
 
-            if self._page:
-                self._page.snack_bar = ft.SnackBar(
-                    ft.Text(f"Ledger exported to data/leaksee_ledger_{today_str}.csv ({len(rows)} entries)!", color="#FFFFFF"),
-                    bgcolor="#10B981",
-                    duration=3000,
-                )
-                self._page.snack_bar.open = True
-                self._page.update()
+            with open(csv_path, "rb") as f:
+                csv_bytes = f.read()
+
+            self._show_snackbar(
+                f"Ledger exported: {filename} ({len(rows)} entries)",
+                "#10B981",
+            )
+            self._launch_save_picker(filename, csv_bytes, "csv")
+            return csv_path
         except Exception as ex:
             logger.error("Failed to export ledger CSV: %s", ex, exc_info=True)
-            if self._page:
-                self._page.snack_bar = ft.SnackBar(
-                    ft.Text(f"Export failed: {ex}", color="#FFFFFF"),
-                    bgcolor=COLOR_ERROR,
-                    duration=3000,
-                )
-                self._page.snack_bar.open = True
-                self._page.update()
+            self._show_snackbar(f"Export failed: {ex}", COLOR_ERROR)
+            return ""
 
     def _show_ledger_entry_details(self, txn: Transaction, running_balance_paise: int) -> None:
         """Display full journal entry breakdown in a dialog."""
@@ -2155,6 +2379,10 @@ class AnalyticsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._ledger_search_field.text_style = ft.TextStyle(size=13, color=text_col)
+        self._ledger_search_field.hint_style = ft.TextStyle(size=12, color=sub_col)
+        self._ledger_search_field.border_color = border_col
 
         # --------------------------------------------------------------
         # LEDGER CARD 1: Header & Verified Security Badge
@@ -2408,22 +2636,19 @@ class AnalyticsView:
                 controls=[
                     self._ledger_search_field,
                     ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        scroll=ft.ScrollMode.HIDDEN,
+                        spacing=6,
                         controls=[
-                            ft.Row(
-                                spacing=5,
-                                controls=[
-                                    _period_chip("This Month", "THIS_MONTH"),
-                                    _period_chip("Last Month", "LAST_MONTH"),
-                                    _period_chip("90 Days", "LAST_90"),
-                                    _period_chip("All", "ALL"),
-                                    custom_range_btn,
-                                ],
-                            ),
+                            _period_chip("This Month", "THIS_MONTH"),
+                            _period_chip("Last Month", "LAST_MONTH"),
+                            _period_chip("90 Days", "LAST_90"),
+                            _period_chip("All", "ALL"),
+                            custom_range_btn,
                             sort_btn,
                         ],
                     ),
                     ft.Row(
+                        scroll=ft.ScrollMode.HIDDEN,
                         spacing=6,
                         controls=[
                             _type_chip("All Entries", "ALL"),
@@ -2667,12 +2892,25 @@ class AnalyticsView:
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
 
+        self._ledger_search_field.text_style = ft.TextStyle(size=13, color=text_col)
+        self._ledger_search_field.hint_style = ft.TextStyle(size=12, color=sub_col)
+        self._ledger_search_field.border_color = border_col
+
         # 1. Month-based calculations for calculator calendar
         import calendar as cal_mod
 
         _, last_day = cal_mod.monthrange(self._cal_year, self._cal_month)
+        self._selected_day = min(max(1, self._selected_day), last_day)
         month_start = date(self._cal_year, self._cal_month, 1)
         month_end = date(self._cal_year, self._cal_month, last_day)
+
+        month_txns = self._transaction_service.list_transactions(
+            user_id=user_id, start_date=month_start, end_date=month_end
+        )
+        self._calendar_active_days = {
+            t.transaction_date.day for t in month_txns if hasattr(t.transaction_date, "day")
+        }
+        self._render_calendar_days()
 
         cal_summary = self._calculation_service.calculate_period_summary(
             user_id=user_id, start_date=month_start, end_date=month_end
@@ -2682,6 +2920,171 @@ class AnalyticsView:
 
         self._salary_card_val.value = format_currency(calc_income, currency)
         self._expense_card_val.value = format_currency(calc_expense, currency)
+        month_lbl = f"{calendar.month_abbr[self._cal_month]} {self._cal_year}"
+        self._cal_month_inflow_lbl.value = month_lbl
+        self._cal_month_outflow_lbl.value = month_lbl
+
+        # Selected-date insights & analysis card inside Monthly Ledger Calendar
+        selected_date = date(self._cal_year, self._cal_month, self._selected_day)
+        day_txns = [t for t in month_txns if t.transaction_date == selected_date]
+        day_inflow = sum(t.amount_paise for t in day_txns if t.transaction_type == TransactionType.INCOME)
+        day_outflow = sum(t.amount_paise for t in day_txns if t.transaction_type == TransactionType.EXPENSE)
+        day_net = day_inflow - day_outflow
+
+        if day_net > 0:
+            day_badge_txt, day_badge_col = "SURPLUS DAY", COLOR_EMERALD_ACCENT
+        elif day_net < 0:
+            day_badge_txt, day_badge_col = "DEFICIT DAY", COLOR_CORAL_ACCENT
+        elif day_txns:
+            day_badge_txt, day_badge_col = "BALANCED", primary_col
+        else:
+            day_badge_txt, day_badge_col = "NO ACTIVITY", sub_col
+
+        # Compare day outflow against monthly daily average
+        active_month_days = max(1, len({t.transaction_date for t in month_txns if t.transaction_type == TransactionType.EXPENSE}))
+        month_daily_avg = calc_expense / active_month_days if calc_expense > 0 else 0
+        cat_totals: Dict[str, int] = {}
+        for t in day_txns:
+            if t.transaction_type == TransactionType.EXPENSE:
+                cname = t.category.name if t.category else "Uncategorized"
+                cat_totals[cname] = cat_totals.get(cname, 0) + t.amount_paise
+
+        if not day_txns:
+            day_insight_msg = f"No transactions recorded on {selected_date.strftime('%d %b %Y')}."
+        else:
+            parts = []
+            if day_outflow > 0 and calc_expense > 0:
+                share_pct = round((day_outflow / calc_expense) * 100.0, 1)
+                cmp_word = "above" if day_outflow > month_daily_avg else "within"
+                parts.append(f"{share_pct:.1f}% of {month_lbl} spend ({cmp_word} daily avg)")
+            if cat_totals:
+                top_cat, top_amt = max(cat_totals.items(), key=lambda kv: kv[1])
+                parts.append(f"Top category: {top_cat} ({format_currency(top_amt, currency)})")
+            if not parts and day_inflow > 0:
+                parts.append(f"Net credit day of +{format_currency(day_inflow, currency)}")
+            day_insight_msg = " • ".join(parts)
+
+        day_items_controls: list[ft.Control] = []
+        for t in sorted(day_txns, key=lambda x: x.id, reverse=True)[:5]:
+            is_inc = t.transaction_type == TransactionType.INCOME
+            cname = t.category.name if t.category else ("Income" if is_inc else "Expense")
+            day_items_controls.append(
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        ft.Row(
+                            spacing=6,
+                            expand=True,
+                            controls=[
+                                ft.Container(
+                                    width=6,
+                                    height=6,
+                                    border_radius=3,
+                                    bgcolor=COLOR_EMERALD_ACCENT if is_inc else COLOR_CORAL_ACCENT,
+                                ),
+                                ft.Text(
+                                    t.description or cname,
+                                    size=11,
+                                    weight=ft.FontWeight.W_600,
+                                    color=text_col,
+                                    expand=True,
+                                    max_lines=1,
+                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                ),
+                            ],
+                        ),
+                        ft.Text(
+                            f"{'+' if is_inc else '-'}{format_currency(t.amount_paise, currency)}",
+                            size=11,
+                            weight=ft.FontWeight.W_700,
+                            color=COLOR_EMERALD_ACCENT if is_inc else COLOR_CORAL_ACCENT,
+                        ),
+                    ],
+                )
+            )
+
+        reset_month_chip = ft.Container(
+            bgcolor=f"{primary_col}18",
+            border_radius=10,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+            ink=True,
+            visible=(self._calc_period_key == "SELECTED_DAY"),
+            on_click=lambda e: self._set_calc_date_preset("THIS_MONTH"),
+            content=ft.Text("Full Month", size=9, weight=ft.FontWeight.W_700, color=primary_col),
+        )
+
+        self._selected_date_insights_container.content = ft.Container(
+            bgcolor=input_bg,
+            border=ft.Border.all(1, border_col),
+            border_radius=14,
+            padding=ft.Padding.all(12),
+            content=ft.Column(
+                spacing=8,
+                controls=[
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Text(
+                                f"DATE INSIGHTS • {selected_date.strftime('%d %b %Y')}",
+                                size=10,
+                                weight=ft.FontWeight.W_800,
+                                color=primary_col,
+                            ),
+                            ft.Row(
+                                spacing=6,
+                                tight=True,
+                                controls=[
+                                    reset_month_chip,
+                                    ft.Container(
+                                        bgcolor=f"{day_badge_col}1A",
+                                        border_radius=8,
+                                        padding=ft.Padding.symmetric(horizontal=6, vertical=2),
+                                        content=ft.Text(day_badge_txt, size=9, weight=ft.FontWeight.W_800, color=day_badge_col),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            ft.Column(
+                                expand=True,
+                                spacing=1,
+                                controls=[
+                                    ft.Text("Inflow", size=9, color=sub_col),
+                                    ft.Text(f"+{format_currency(day_inflow, currency)}", size=12, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                                ],
+                            ),
+                            ft.Column(
+                                expand=True,
+                                spacing=1,
+                                controls=[
+                                    ft.Text("Outflow", size=9, color=sub_col),
+                                    ft.Text(f"-{format_currency(day_outflow, currency)}", size=12, weight=ft.FontWeight.W_700, color=COLOR_CORAL_ACCENT),
+                                ],
+                            ),
+                            ft.Column(
+                                expand=True,
+                                spacing=1,
+                                controls=[
+                                    ft.Text("Day Net", size=9, color=sub_col),
+                                    ft.Text(
+                                        f"{'+' if day_net > 0 else ('-' if day_net < 0 else '')}{format_currency(abs(day_net), currency)}",
+                                        size=12,
+                                        weight=ft.FontWeight.W_800,
+                                        color=COLOR_EMERALD_ACCENT if day_net > 0 else (COLOR_CORAL_ACCENT if day_net < 0 else text_col),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Text(day_insight_msg, size=11, color=sub_col),
+                    ft.Column(spacing=4, controls=day_items_controls) if day_items_controls else ft.Container(),
+                ],
+            ),
+        )
 
         # Auto-sync calculator on initial load
         if not self._calc_synced:
@@ -3046,6 +3449,10 @@ class AnalyticsView:
 
         # Update controls
         try:
+            self._calendar_grid.update()
+            self._selected_date_insights_container.update()
+            self._cal_month_inflow_lbl.update()
+            self._cal_month_outflow_lbl.update()
             self._salary_card_val.update()
             self._expense_card_val.update()
             self._cashflow_barchart_container.update()
@@ -3068,6 +3475,10 @@ class AnalyticsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._ledger_search_field.text_style = ft.TextStyle(size=13, color=text_col)
+        self._ledger_search_field.hint_style = ft.TextStyle(size=12, color=sub_col)
+        self._ledger_search_field.border_color = border_col
 
         # 1. Opening Balance
         if self._ledger_start_date:
@@ -3134,9 +3545,11 @@ class AnalyticsView:
 
         # Update Summary Bento Values
         self._ledger_opening_bal_val.value = format_currency(opening_paise, currency)
+        self._ledger_opening_bal_val.color = text_col
         self._ledger_inflow_val.value = f"+{format_currency(total_credits_paise, currency)}"
         self._ledger_outflow_val.value = f"-{format_currency(total_debits_paise, currency)}"
         self._ledger_closing_bal_val.value = format_currency(closing_paise, currency)
+        self._ledger_entries_count.color = sub_col
 
         if net_change_paise > 0:
             self._ledger_status_badge.value = "SURPLUS (+)"

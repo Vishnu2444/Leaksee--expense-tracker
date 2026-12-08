@@ -153,9 +153,11 @@ class DashboardView:
             color=COLOR_ON_PRIMARY,
         )
 
-        # Breakdown Donut Chart
+        # Breakdown Donut Charts (Spending & Income)
         self._donut_container = ft.Container(height=160, alignment=ft.Alignment.CENTER)
         self._legend_column = ft.Column(spacing=8)
+        self._income_donut_container = ft.Container(height=160, alignment=ft.Alignment.CENTER)
+        self._income_legend_column = ft.Column(spacing=8)
 
         # Recent Transactions
         self._recent_list = ft.Column(spacing=10)
@@ -302,13 +304,55 @@ class DashboardView:
                 except Exception as ex:
                     logger.warning("Could not create general category: %s", ex)
 
+        cats_by_key = {str(c.id): c for c in cats}
+
+        def _get_subcat_options(cat_key: Optional[str]) -> list[ft.dropdown.Option]:
+            opts = [ft.dropdown.Option(text="None (Optional)", key="")]
+            selected_cat = cats_by_key.get(str(cat_key)) if cat_key else None
+            if selected_cat and getattr(selected_cat, "subcategories", None):
+                for sub in selected_cat.subcategories:
+                    if getattr(sub, "is_active", True):
+                        opts.append(ft.dropdown.Option(text=sub.name, key=str(sub.id)))
+            return opts
+
+        initial_cat_key = str(cats[0].id) if cats else None
         cat_options = [ft.dropdown.Option(text=c.name, key=str(c.id)) for c in cats]
+
+        subcat_dropdown = ft.Dropdown(
+            label="Subcategory (Optional)",
+            options=_get_subcat_options(initial_cat_key),
+            value="",
+            border_color=border_col,
+            dense=True,
+            width=360,
+        )
+
+        def _on_category_change(ev=None):
+            selected_key = (
+                ev.control.value
+                if (ev is not None and getattr(ev, "control", None) is not None and ev.control.value is not None)
+                else cat_dropdown.value
+            )
+            subcat_dropdown.options = _get_subcat_options(selected_key)
+            subcat_dropdown.value = ""
+            try:
+                subcat_dropdown.update()
+            except Exception:
+                pass
+            if self._page:
+                try:
+                    self._page.update()
+                except Exception:
+                    pass
+
         cat_dropdown = ft.Dropdown(
             label="Category",
             options=cat_options,
-            value=cat_options[0].key if cat_options else None,
+            value=initial_cat_key,
             border_color=border_col,
             dense=True,
+            width=360,
+            on_select=_on_category_change,
         )
 
         err_text = ft.Text("", color=COLOR_ERROR, size=12, visible=False)
@@ -343,10 +387,27 @@ class DashboardView:
                     self._page.update()
                 return
 
-            c_id = int(cat_dropdown.value) if (cat_dropdown.value and cat_dropdown.value.isdigit()) else None
+            c_id = int(cat_dropdown.value) if (cat_dropdown.value and str(cat_dropdown.value).isdigit()) else None
             valid_ids = {c.id for c in cats}
             if c_id not in valid_ids:
                 c_id = None
+
+            sub_id = (
+                int(subcat_dropdown.value)
+                if (subcat_dropdown.value and str(subcat_dropdown.value).isdigit())
+                else None
+            )
+            if sub_id is not None and c_id is not None:
+                selected_cat = cats_by_key.get(str(c_id))
+                valid_sub_ids = {
+                    s.id
+                    for s in (getattr(selected_cat, "subcategories", None) or [])
+                    if getattr(s, "is_active", True)
+                }
+                if sub_id not in valid_sub_ids:
+                    sub_id = None
+            else:
+                sub_id = None
 
             desc = (desc_input.value or "").strip() or default_desc
 
@@ -356,6 +417,7 @@ class DashboardView:
                     amount_str=f"{amt_float:.2f}",
                     transaction_type="INCOME" if is_income else "EXPENSE",
                     category_id=c_id,
+                    subcategory_id=sub_id,
                     description=desc,
                     transaction_date=date.today(),
                     currency=currency,
@@ -403,6 +465,7 @@ class DashboardView:
                         amt_input,
                         desc_input,
                         cat_dropdown,
+                        subcat_dropdown,
                         err_text,
                     ],
                 ),
@@ -738,39 +801,56 @@ class DashboardView:
             controls=[add_btn, add_income_btn, cat_btn, analytics_btn],
         )
 
-        # Spending Breakdown Card with Donut Chart
-        breakdown_card = ft.Container(
-            bgcolor=card_bg,
-            border=ft.Border.all(1, border_col),
-            border_radius=24,
-            padding=ft.Padding.all(18),
-            shadow=ft.BoxShadow(spread_radius=1, blur_radius=16, color="#00000033" if is_dark else "#0D132208", offset=ft.Offset(0, 4)),
-            content=ft.Column(
-                spacing=14,
-                controls=[
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        controls=[
-                            ft.Text("Spending Breakdown", size=16, weight=ft.FontWeight.W_700, color=text_col),
-                            ft.Text("Monthly", size=13, weight=ft.FontWeight.W_600, color=COLOR_PRIMARY),
-                        ],
-                    ),
-                    ft.Row(
-                        spacing=12,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        controls=[
-                            ft.Container(
-                                expand=6,
-                                content=self._legend_column,
-                            ),
-                            ft.Container(
-                                expand=5,
-                                content=self._donut_container,
-                            ),
-                        ],
-                    ),
-                ],
-            ),
+        def _build_breakdown_card(
+            title: str,
+            badge_color: str,
+            legend_col: ft.Column,
+            donut_ctrl: ft.Container,
+        ) -> ft.Container:
+            return ft.Container(
+                bgcolor=card_bg,
+                border=ft.Border.all(1, border_col),
+                border_radius=24,
+                padding=ft.Padding.all(18),
+                shadow=ft.BoxShadow(
+                    spread_radius=1,
+                    blur_radius=16,
+                    color="#00000033" if is_dark else "#0D132208",
+                    offset=ft.Offset(0, 4),
+                ),
+                content=ft.Column(
+                    spacing=14,
+                    controls=[
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            controls=[
+                                ft.Text(title, size=16, weight=ft.FontWeight.W_700, color=text_col),
+                                ft.Text("Monthly", size=13, weight=ft.FontWeight.W_600, color=badge_color),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=12,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Container(expand=6, content=legend_col),
+                                ft.Container(expand=5, content=donut_ctrl),
+                            ],
+                        ),
+                    ],
+                ),
+            )
+
+        breakdown_card = _build_breakdown_card(
+            "Spending Breakdown",
+            COLOR_PRIMARY,
+            self._legend_column,
+            self._donut_container,
+        )
+        income_breakdown_card = _build_breakdown_card(
+            "Income Breakdown",
+            COLOR_EMERALD_ACCENT,
+            self._income_legend_column,
+            self._income_donut_container,
         )
 
         # Recent Expenses Section
@@ -800,6 +880,7 @@ class DashboardView:
                 hero_card,
                 quick_actions_row,
                 breakdown_card,
+                income_breakdown_card,
                 recent_header,
                 self._recent_list,
                 ft.Container(height=80),
@@ -860,97 +941,131 @@ class DashboardView:
             exp_str = format_currency(display_expense, currency)
             self._deduction_text.value = f"Income: {inc_str}  •  Expenses: {exp_str}"
 
-            # Spending Breakdown Donut Chart
-            dist = self._analytics_service.get_category_spending_distribution(user_id, start_d, end_d)
-            donut_palette = ["#0041DC", "#FF7A5C", "#712AE2", "#10B981", "#FF5A36"]
-            sections = []
-            self._legend_column.controls.clear()
+            # Spending & Income Breakdown Donut Charts
+            def _populate_breakdown(
+                dist_items: list,
+                total_paise: int,
+                legend_col: ft.Column,
+                donut_ctrl: ft.Container,
+                palette: list[str],
+                empty_label: str,
+            ) -> None:
+                sections = []
+                legend_col.controls.clear()
 
-            if dist and display_expense > 0:
-                self._legend_column.controls.append(
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        controls=[
-                            ft.Text("Label", size=11, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
-                            ft.Text("Amount", size=11, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
-                        ],
-                    )
-                )
-                for idx, item in enumerate(dist[:5]):
-                    c_name = item.get("name") or item.get("category_name") or "Expense"
-                    amt = item.get("amount_paise") or item.get("total_paise") or 0
-                    pct = float(item.get("percentage") or 0.0)
-                    c_col = item.get("color") or donut_palette[idx % len(donut_palette)]
-                    sections.append(
-                        fc.PieChartSection(
-                            value=pct if pct > 0 else 1.0,
-                            color=c_col,
-                            radius=16,
-                            title="",
-                        )
-                    )
-                    self._legend_column.controls.append(
+                if dist_items and total_paise > 0:
+                    legend_col.controls.append(
                         ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
-                                ft.Row(
-                                    spacing=6,
-                                    tight=True,
-                                    controls=[
-                                        ft.Container(width=8, height=8, border_radius=4, bgcolor=c_col),
-                                        ft.Text(c_name, size=12, weight=ft.FontWeight.W_500, color=text_col),
-                                    ],
-                                ),
-                                ft.Text(format_currency(amt, currency), size=12, weight=ft.FontWeight.W_700, color=text_col),
+                                ft.Text("Label", size=11, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
+                                ft.Text("Amount", size=11, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
                             ],
                         )
                     )
+                    for idx, item in enumerate(dist_items[:5]):
+                        c_name = item.get("name") or item.get("category_name") or "Category"
+                        amt = item.get("amount_paise") or item.get("total_paise") or 0
+                        pct = float(item.get("percentage") or 0.0)
+                        c_col = item.get("color") or palette[idx % len(palette)]
+                        sections.append(
+                            fc.PieChartSection(
+                                value=pct if pct > 0 else 1.0,
+                                color=c_col,
+                                radius=16,
+                                title="",
+                            )
+                        )
+                        legend_col.controls.append(
+                            ft.Row(
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                controls=[
+                                    ft.Row(
+                                        spacing=6,
+                                        expand=True,
+                                        controls=[
+                                            ft.Container(width=8, height=8, border_radius=4, bgcolor=c_col),
+                                            ft.Text(
+                                                c_name,
+                                                size=12,
+                                                weight=ft.FontWeight.W_500,
+                                                color=text_col,
+                                                expand=True,
+                                                max_lines=1,
+                                                overflow=ft.TextOverflow.ELLIPSIS,
+                                            ),
+                                        ],
+                                    ),
+                                    ft.Text(format_currency(amt, currency), size=12, weight=ft.FontWeight.W_700, color=text_col),
+                                ],
+                            )
+                        )
 
-                self._donut_container.content = ft.Stack(
-                    alignment=ft.Alignment.CENTER,
-                    controls=[
-                        fc.PieChart(
-                            sections=sections,
-                            sections_space=3,
-                            center_space_radius=36,
-                            height=140,
-                        ),
-                        ft.Column(
-                            spacing=0,
-                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    donut_ctrl.content = ft.Stack(
+                        alignment=ft.Alignment.CENTER,
+                        controls=[
+                            fc.PieChart(
+                                sections=sections,
+                                sections_space=3,
+                                center_space_radius=36,
+                                height=140,
+                            ),
+                            ft.Column(
+                                spacing=0,
+                                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                alignment=ft.MainAxisAlignment.CENTER,
+                                controls=[
+                                    ft.Text("TOTAL", size=9, weight=ft.FontWeight.W_800, color=COLOR_OUTLINE),
+                                    ft.Text(
+                                        format_currency(total_paise, currency),
+                                        size=13,
+                                        weight=ft.FontWeight.W_800,
+                                        color=text_col,
+                                    ),
+                                ],
+                            ),
+                        ],
+                    )
+                else:
+                    legend_col.controls.append(
+                        ft.Container(
+                            padding=ft.Padding.symmetric(vertical=24),
+                            content=ft.Text(empty_label, size=13, weight=ft.FontWeight.W_500, color=sub_col),
+                        )
+                    )
+                    donut_ctrl.content = ft.Container(
+                        height=140,
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.Column(
                             alignment=ft.MainAxisAlignment.CENTER,
+                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=6,
                             controls=[
-                                ft.Text("TOTAL", size=9, weight=ft.FontWeight.W_800, color=COLOR_OUTLINE),
-                                ft.Text(
-                                    format_currency(display_expense, currency),
-                                    size=13,
-                                    weight=ft.FontWeight.W_800,
-                                    color=text_col,
-                                ),
+                                ft.Icon(ft.Icons.PIE_CHART_OUTLINE, size=32, color=sub_col),
+                                ft.Text(empty_label, size=12, weight=ft.FontWeight.W_600, color=sub_col),
                             ],
                         ),
-                    ],
-                )
-            else:
-                self._legend_column.controls.append(
-                    ft.Container(
-                        padding=ft.Padding.symmetric(vertical=24),
-                        content=ft.Text("No expenses yet", size=13, weight=ft.FontWeight.W_500, color=sub_col),
                     )
-                )
-                self._donut_container.content = ft.Container(
-                    height=140,
-                    alignment=ft.Alignment.CENTER,
-                    content=ft.Column(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=6,
-                        controls=[
-                            ft.Icon(ft.Icons.PIE_CHART_OUTLINE, size=32, color=sub_col),
-                            ft.Text("No expenses yet", size=12, weight=ft.FontWeight.W_600, color=sub_col),
-                        ],
-                    ),
-                )
+
+            dist = self._analytics_service.get_category_spending_distribution(user_id, start_d, end_d)
+            _populate_breakdown(
+                dist,
+                display_expense,
+                self._legend_column,
+                self._donut_container,
+                ["#0041DC", "#FF7A5C", "#712AE2", "#10B981", "#FF5A36"],
+                "No expenses yet",
+            )
+
+            income_dist = self._analytics_service.get_category_income_distribution(user_id, start_d, end_d)
+            _populate_breakdown(
+                income_dist,
+                income_extra,
+                self._income_legend_column,
+                self._income_donut_container,
+                ["#10B981", "#059669", "#3B82F6", "#14B8A6", "#8B5CF6"],
+                "No income yet",
+            )
 
             # Recent Transactions Feed
             recent_txns = self._transaction_service.get_recent_transactions(user_id=user_id, limit=5)

@@ -8,7 +8,7 @@ user-facing strings. No business logic or database access here.
 from __future__ import annotations
 
 from decimal import Decimal
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional
 
 
@@ -116,6 +116,26 @@ def format_datetime(dt: datetime, style: str = "display") -> str:
     }
     fmt = styles.get(style, styles["display"])
     return dt.strftime(fmt)
+
+
+def format_saved_time(
+    created_at: Optional[datetime],
+    fallback_date: Optional[date] = None,
+) -> str:
+    """
+    Convert a stored UTC-naive ``created_at`` timestamp into local 12-hour time
+    (e.g. '12:40 PM'). Falls back safely if ``created_at`` is unavailable.
+    """
+    if isinstance(created_at, datetime):
+        aware_utc = (
+            created_at.replace(tzinfo=timezone.utc)
+            if created_at.tzinfo is None
+            else created_at
+        )
+        return aware_utc.astimezone().strftime("%I:%M %p")
+    if fallback_date is not None and hasattr(fallback_date, "strftime"):
+        return fallback_date.strftime("%d %b %Y")
+    return "Logged"
 
 
 def format_date_range(start: date, end: date) -> str:

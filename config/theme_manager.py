@@ -173,10 +173,11 @@ class ThemeManager:
             except Exception as ex:
                 logger.debug("Listener theme update error: %s", ex)
 
-        try:
-            p.update()
-        except Exception:
-            pass
+        if p:
+            try:
+                p.update()
+            except Exception:
+                pass
 
     def get_colors(self) -> dict:
         """Return active theme palette dictionary."""

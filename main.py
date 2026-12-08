@@ -98,7 +98,20 @@ def main(page: ft.Page) -> None:
     # 4. Responsive Container Shell
     # On Mobile devices (< 500px width), it stretches fluidly (100% width).
     # On Web/Desktop (>= 500px width), it stays centered within a 440px phone canvas.
-    content_area = ft.Container(expand=True)
+    content_switcher = ft.AnimatedSwitcher(
+        content=ft.Container(expand=True),
+        duration=220,
+        reverse_duration=160,
+        switch_in_curve=ft.AnimationCurve.EASE_IN_OUT,
+        switch_out_curve=ft.AnimationCurve.EASE_IN_OUT,
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        expand=True,
+    )
+    content_area = ft.Container(content=content_switcher, expand=True)
+
+    def _set_content(ctrl: ft.Control, key_tag: str) -> None:
+        ctrl.key = key_tag
+        content_switcher.content = ctrl
 
     def _is_wide() -> bool:
         return page.width is not None and page.width >= 500
@@ -111,10 +124,11 @@ def main(page: ft.Page) -> None:
     )
 
     shell_wrapper = ft.Container(
-        content=app_container,
+        content=ft.SafeArea(content=app_container, expand=True),
         alignment=ft.Alignment.TOP_CENTER,
         expand=True,
         bgcolor=active_colors["background"],
+        animate=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
     )
 
     def _on_page_resize(e):
@@ -221,6 +235,7 @@ def main(page: ft.Page) -> None:
         border_radius=ft.BorderRadius(top_left=28, top_right=28, bottom_left=0, bottom_right=0),
         shadow=ft.BoxShadow(spread_radius=1, blur_radius=20, color="#00000018", offset=ft.Offset(0, -4)),
         padding=ft.Padding.symmetric(horizontal=16, vertical=6),
+        animate=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
         content=ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_AROUND,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -260,6 +275,7 @@ def main(page: ft.Page) -> None:
         bgcolor=active_colors["surface_card"],
         border=ft.Border.only(bottom=ft.BorderSide(1, active_colors["outline_variant"])),
         padding=ft.Padding.symmetric(horizontal=16, vertical=5),
+        animate=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
         content=ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -321,27 +337,63 @@ def main(page: ft.Page) -> None:
     current_tab = [0]
     current_nav_state = {"view": "tab", "txn": None, "type": "EXPENSE"}
     welcome_view_ref: list[Optional[WelcomeView]] = [None]
+    stale_tabs: set[int] = set()
+
+    def _rebuild_tab(index: int) -> ft.Control:
+        nonlocal dashboard_control, transactions_control, analytics_control, assistant_control, personalization_control
+        stale_tabs.discard(index)
+        if index == 0:
+            dashboard_control = dashboard_view.build()
+            return dashboard_control
+        if index == 1:
+            transactions_control = transactions_view.build()
+            return transactions_control
+        if index == 2:
+            assistant_control = assistant_view.build()
+            return assistant_control
+        if index == 3:
+            analytics_control = analytics_view.build()
+            return analytics_control
+        personalization_control = personalization_view.build()
+        return personalization_control
+
+    def _get_tab_control(index: int) -> ft.Control:
+        if index == 0:
+            return dashboard_control
+        if index == 1:
+            return transactions_control
+        if index == 2:
+            return assistant_control
+        if index == 3:
+            return analytics_control
+        return personalization_control
+
+    def _refresh_tab(index: int) -> None:
+        if index == 0:
+            dashboard_view.refresh()
+        elif index == 1:
+            transactions_view.refresh()
+        elif index == 2:
+            assistant_view.refresh()
+        elif index == 3:
+            analytics_view.refresh()
+        elif index == 4:
+            personalization_view.refresh()
 
     def _switch_tab(index: int) -> None:
         current_tab[0] = index
         current_nav_state["view"] = "tab"
         current_nav_state["txn"] = None
         _update_dock_ui()
-        if index == 0:
-            content_area.content = dashboard_control
-            dashboard_view.refresh()
-        elif index == 1:
-            content_area.content = transactions_control
-            transactions_view.refresh()
-        elif index == 2:
-            content_area.content = assistant_control
-            assistant_view.refresh()
-        elif index == 3:
-            content_area.content = analytics_control
-            analytics_view.refresh()
-        elif index == 4:
-            content_area.content = personalization_control
-            personalization_view.refresh()
+        theme_tag = "d" if theme_manager.is_dark() else "l"
+        if index in stale_tabs:
+            ctrl = _rebuild_tab(index)
+            if index in (0, 1, 2, 4):
+                _refresh_tab(index)
+        else:
+            ctrl = _get_tab_control(index)
+            _refresh_tab(index)
+        _set_content(ctrl, f"tab_{index}_{theme_tag}")
         try:
             page.update()
         except Exception:
@@ -351,7 +403,8 @@ def main(page: ft.Page) -> None:
         current_nav_state["view"] = "add_edit"
         current_nav_state["txn"] = None
         current_nav_state["type"] = txn_type
-        content_area.content = add_edit_view.build(None, initial_type=txn_type)
+        theme_tag = "d" if theme_manager.is_dark() else "l"
+        _set_content(add_edit_view.build(None, initial_type=txn_type), f"add_{txn_type}_{theme_tag}")
         try:
             page.update()
         except Exception:
@@ -362,7 +415,8 @@ def main(page: ft.Page) -> None:
         current_nav_state["txn"] = txn
         t_type = txn.transaction_type.value if hasattr(txn.transaction_type, "value") else str(txn.transaction_type)
         current_nav_state["type"] = t_type
-        content_area.content = add_edit_view.build(txn)
+        theme_tag = "d" if theme_manager.is_dark() else "l"
+        _set_content(add_edit_view.build(txn), f"edit_{txn.id}_{theme_tag}")
         try:
             page.update()
         except Exception:
@@ -379,7 +433,7 @@ def main(page: ft.Page) -> None:
         welcome_view = WelcomeView(on_complete=_start_main_app)
         welcome_view.set_page(page)
         welcome_view_ref[0] = welcome_view
-        content_area.content = welcome_view.build()
+        _set_content(welcome_view.build(), "welcome")
         app_container.content = content_area
         page.add(shell_wrapper)
         page.update()
@@ -421,19 +475,7 @@ def main(page: ft.Page) -> None:
     assistant_control = assistant_view.build()
     personalization_control = personalization_view.build()
 
-    # 8. Rebuild Views & Global Theme Listener Callback
-    def _rebuild_all_views() -> None:
-        nonlocal dashboard_control, transactions_control, add_edit_control, analytics_control, assistant_control, personalization_control
-        dashboard_control = dashboard_view.build()
-        transactions_control = transactions_view.build()
-        add_edit_control = add_edit_view.build(
-            current_nav_state["txn"],
-            initial_type=current_nav_state["type"],
-        )
-        analytics_control = analytics_view.build()
-        assistant_control = assistant_view.build()
-        personalization_control = personalization_view.build()
-
+    # 8. Smooth Lazy Theme Switching Listener
     def _on_app_theme_changed(is_dark: bool):
         c = theme_manager.get_colors()
         page.theme_mode = ft.ThemeMode.DARK if is_dark else ft.ThemeMode.LIGHT
@@ -443,32 +485,34 @@ def main(page: ft.Page) -> None:
         universal_status_bar.border = ft.Border.only(bottom=ft.BorderSide(1, c["outline_variant"]))
         status_day_date_text.color = c["on_surface_variant"]
         status_time_text.color = c["primary"]
-        try:
-            universal_status_bar.update()
-        except Exception:
-            pass
         _update_dock_ui()
 
-        if not profile_service.has_profile() and welcome_view_ref[0]:
-            content_area.content = welcome_view_ref[0].build()
-        elif current_nav_state["view"] == "add_edit":
-            _rebuild_all_views()
-            content_area.content = add_edit_control
-        else:
-            _rebuild_all_views()
-            _switch_tab(current_tab[0])
+        # Defer rebuilding hidden tabs until visited for an instant, lag-free toggle
+        stale_tabs.update({0, 1, 2, 3, 4})
+        theme_tag = "d" if is_dark else "l"
 
-        try:
-            page.update()
-        except Exception:
-            pass
+        if not profile_service.has_profile() and welcome_view_ref[0]:
+            _set_content(welcome_view_ref[0].build(), f"welcome_{theme_tag}")
+        elif current_nav_state["view"] == "add_edit":
+            add_edit_ctrl = add_edit_view.build(
+                current_nav_state["txn"],
+                initial_type=current_nav_state["type"],
+            )
+            _set_content(add_edit_ctrl, f"add_edit_{theme_tag}")
+        else:
+            idx = current_tab[0]
+            active_ctrl = _rebuild_tab(idx)
+            if idx in (0, 1, 2, 4):
+                _refresh_tab(idx)
+            _set_content(active_ctrl, f"tab_{idx}_{theme_tag}")
 
     theme_manager.register_listener(_on_app_theme_changed)
 
     # 9. App Router: Onboarding vs Main Application
     def _start_main_app() -> None:
         page.clean()
-        content_area.content = dashboard_control
+        theme_tag = "d" if theme_manager.is_dark() else "l"
+        _set_content(dashboard_control, f"tab_0_{theme_tag}")
         dashboard_view.refresh()
         app_container.content = app_layout
         _update_dock_ui()
@@ -479,7 +523,7 @@ def main(page: ft.Page) -> None:
         welcome_view = WelcomeView(on_complete=_start_main_app)
         welcome_view.set_page(page)
         welcome_view_ref[0] = welcome_view
-        content_area.content = welcome_view.build()
+        _set_content(welcome_view.build(), "welcome_init")
         app_container.content = content_area
         page.add(shell_wrapper)
         page.update()

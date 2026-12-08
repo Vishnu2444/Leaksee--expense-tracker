@@ -63,6 +63,9 @@ class AddEditTransactionView:
         self._page: Optional[ft.Page] = None
         self._selected_type: str = "EXPENSE"
         self._selected_category_id: Optional[int] = None
+        self._selected_subcategory_id: Optional[int] = None
+        self._categories: list[Category] = []
+        self._categories_by_id: dict[int, Category] = {}
         self._selected_date: date = date.today()
         self._currency: str = DEFAULT_CURRENCY
         self._amount_str: str = "0.00"
@@ -125,8 +128,17 @@ class AddEditTransactionView:
             ),
         )
 
-        # Category Chips Row
+        # Category & Subcategory Chips Rows
         self._category_chips_row = ft.Row(wrap=True, spacing=8, run_spacing=8)
+        self._subcategory_chips_row = ft.Row(wrap=True, spacing=8, run_spacing=8)
+        self._subcategory_label = ft.Text("SUBCATEGORY (OPTIONAL)", color=COLOR_SECONDARY, size=11, weight=ft.FontWeight.W_700)
+        self._subcategory_section = ft.Column(
+            spacing=8,
+            controls=[
+                self._subcategory_label,
+                self._subcategory_chips_row,
+            ],
+        )
 
         # Inputs
         self._date_text = ft.Text(clock_service.format_day_and_date(self._selected_date), size=14, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE)
@@ -168,19 +180,24 @@ class AddEditTransactionView:
 
     def _set_type(self, txn_type: str) -> None:
         self._selected_type = txn_type
+        is_dark = theme_manager.is_dark()
+        active_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        inactive_bg = "#0F1726" if is_dark else COLOR_SURFACE_LOW
+        active_txt = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        inactive_txt = "#94A3B8" if is_dark else COLOR_SECONDARY
         if txn_type == "EXPENSE":
-            self._expense_pill.bgcolor = COLOR_SURFACE_CARD
-            self._expense_pill.content.color = COLOR_ON_SURFACE
+            self._expense_pill.bgcolor = active_bg
+            self._expense_pill.content.color = active_txt
             self._expense_pill.content.weight = ft.FontWeight.W_700
-            self._income_pill.bgcolor = COLOR_SURFACE_LOW
-            self._income_pill.content.color = COLOR_SECONDARY
+            self._income_pill.bgcolor = inactive_bg
+            self._income_pill.content.color = inactive_txt
             self._income_pill.content.weight = ft.FontWeight.W_500
         else:
-            self._income_pill.bgcolor = COLOR_SURFACE_CARD
-            self._income_pill.content.color = COLOR_ON_SURFACE
+            self._income_pill.bgcolor = active_bg
+            self._income_pill.content.color = active_txt
             self._income_pill.content.weight = ft.FontWeight.W_700
-            self._expense_pill.bgcolor = COLOR_SURFACE_LOW
-            self._expense_pill.content.color = COLOR_SECONDARY
+            self._expense_pill.bgcolor = inactive_bg
+            self._expense_pill.content.color = inactive_txt
             self._expense_pill.content.weight = ft.FontWeight.W_500
         try:
             self._expense_pill.update()
@@ -258,11 +275,100 @@ class AddEditTransactionView:
             pass
 
     def _select_category(self, cat_id: int) -> None:
+        if self._selected_category_id != cat_id:
+            self._selected_subcategory_id = None
         self._selected_category_id = cat_id
+        is_dark = theme_manager.is_dark()
+        unsel_bg = "#0F1726" if is_dark else COLOR_SURFACE_CARD
+        unsel_txt = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         for chip in self._category_chips_row.controls:
             is_sel = chip.data == cat_id
-            chip.bgcolor = COLOR_PRIMARY_CONTAINER if is_sel else COLOR_SURFACE_CARD
-            chip.content.controls[1].color = COLOR_ON_PRIMARY if is_sel else COLOR_ON_SURFACE
+            chip.bgcolor = COLOR_PRIMARY_CONTAINER if is_sel else unsel_bg
+            chip.content.controls[1].color = COLOR_ON_PRIMARY if is_sel else unsel_txt
+            try:
+                chip.update()
+            except Exception:
+                pass
+        self._rebuild_subcategory_chips()
+
+    def _rebuild_subcategory_chips(self) -> None:
+        """Rebuild subcategory chips for the currently selected category."""
+        self._subcategory_chips_row.controls.clear()
+        is_dark = theme_manager.is_dark()
+        unsel_bg = "#0F1726" if is_dark else COLOR_SURFACE_CARD
+        unsel_txt = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        sub_col = "#94A3B8" if is_dark else COLOR_SECONDARY
+        cat = self._categories_by_id.get(self._selected_category_id) if self._selected_category_id else None
+        active_subs = [
+            s for s in (getattr(cat, "subcategories", None) or [])
+            if getattr(s, "is_active", True)
+        ]
+
+        if not active_subs:
+            self._subcategory_chips_row.controls.append(
+                ft.Text(
+                    "No subcategories for this category",
+                    size=12,
+                    color=sub_col,
+                    italic=True,
+                )
+            )
+        else:
+            none_sel = self._selected_subcategory_id is None
+            self._subcategory_chips_row.controls.append(
+                ft.Container(
+                    bgcolor=COLOR_PRIMARY_CONTAINER if none_sel else unsel_bg,
+                    border=ft.Border.all(1, border_col),
+                    border_radius=20,
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+                    ink=True,
+                    data=None,
+                    content=ft.Text(
+                        "None",
+                        size=12,
+                        color=COLOR_ON_PRIMARY if none_sel else unsel_txt,
+                        weight=ft.FontWeight.W_500,
+                    ),
+                    on_click=lambda e: self._select_subcategory(None),
+                )
+            )
+            for sub in active_subs:
+                is_sel = self._selected_subcategory_id == sub.id
+                self._subcategory_chips_row.controls.append(
+                    ft.Container(
+                        bgcolor=COLOR_PRIMARY_CONTAINER if is_sel else unsel_bg,
+                        border=ft.Border.all(1, border_col),
+                        border_radius=20,
+                        padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+                        ink=True,
+                        data=sub.id,
+                        content=ft.Text(
+                            sub.name,
+                            size=12,
+                            color=COLOR_ON_PRIMARY if is_sel else unsel_txt,
+                            weight=ft.FontWeight.W_500,
+                        ),
+                        on_click=lambda e, sid=sub.id: self._select_subcategory(sid),
+                    )
+                )
+        try:
+            self._subcategory_chips_row.update()
+        except Exception:
+            pass
+
+    def _select_subcategory(self, sub_id: Optional[int]) -> None:
+        self._selected_subcategory_id = sub_id
+        is_dark = theme_manager.is_dark()
+        unsel_bg = "#0F1726" if is_dark else COLOR_SURFACE_CARD
+        unsel_txt = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        for chip in self._subcategory_chips_row.controls:
+            if not isinstance(chip, ft.Container):
+                continue
+            is_sel = chip.data == sub_id
+            chip.bgcolor = COLOR_PRIMARY_CONTAINER if is_sel else unsel_bg
+            if isinstance(chip.content, ft.Text):
+                chip.content.color = COLOR_ON_PRIMARY if is_sel else unsel_txt
             try:
                 chip.update()
             except Exception:
@@ -281,6 +387,7 @@ class AddEditTransactionView:
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
 
         self._title.color = text_col
+        self._subcategory_label.color = sub_col
         self._currency_symbol_text.color = sub_col
         self._amount_display.text_style = ft.TextStyle(weight=ft.FontWeight.W_800, color=text_col)
         self._date_text.color = text_col
@@ -436,6 +543,7 @@ class AddEditTransactionView:
                     ft.Text("CATEGORY", color=sub_col, size=11, weight=ft.FontWeight.W_700),
                     self._ai_suggestion_row,
                     self._category_chips_row,
+                    self._subcategory_section,
                     ft.Divider(color=border_col),
                     date_row,
                     ft.Divider(color=border_col),
@@ -500,15 +608,19 @@ class AddEditTransactionView:
 
         # Load categories from CategoryService
         self._categories = self._category_service.list_categories(user_id=user_id)
+        self._categories_by_id = {c.id: c for c in self._categories}
 
         # Build category chips
+        is_dark = theme_manager.is_dark()
+        unsel_bg = "#0F1726" if is_dark else COLOR_SURFACE_CARD
+        unsel_txt = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
         self._category_chips_row.controls.clear()
         for cat in self._categories:
-            is_selected = False
             from components.transaction_card import _resolve_icon
             chip = ft.Container(
-                bgcolor=COLOR_SURFACE_CARD,
-                border=ft.Border.all(1, COLOR_OUTLINE_VARIANT),
+                bgcolor=unsel_bg,
+                border=ft.Border.all(1, border_col),
                 border_radius=20,
                 padding=ft.Padding.symmetric(horizontal=12, vertical=6),
                 ink=True,
@@ -518,7 +630,7 @@ class AddEditTransactionView:
                     tight=True,
                     controls=[
                         ft.Icon(_resolve_icon(cat.icon or "payments"), size=14, color=COLOR_PRIMARY),
-                        ft.Text(cat.name, size=12, color=COLOR_ON_SURFACE, weight=ft.FontWeight.W_500),
+                        ft.Text(cat.name, size=12, color=unsel_txt, weight=ft.FontWeight.W_500),
                     ],
                 ),
                 on_click=lambda e, cid=cat.id: self._select_category(cid),
@@ -537,6 +649,13 @@ class AddEditTransactionView:
             self._date_text.value = clock_service.format_day_and_date(self._selected_date)
             if transaction.category_id:
                 self._select_category(transaction.category_id)
+            else:
+                self._selected_category_id = None
+                self._rebuild_subcategory_chips()
+            if getattr(transaction, "subcategory_id", None):
+                self._select_subcategory(transaction.subcategory_id)
+            else:
+                self._select_subcategory(None)
         else:
             self._transaction_id = None
             is_income = (initial_type.upper() == "INCOME")
@@ -548,8 +667,12 @@ class AddEditTransactionView:
             self._note_field.value = ""
             self._selected_date = clock_service.get_current_date()
             self._date_text.value = clock_service.format_day_and_date(self._selected_date)
+            self._selected_subcategory_id = None
             if self._categories:
                 self._select_category(self._categories[0].id)
+            else:
+                self._selected_category_id = None
+                self._rebuild_subcategory_chips()
 
     def _on_save_click(self, e) -> None:
         """Validate and commit transaction to database."""
@@ -585,6 +708,8 @@ class AddEditTransactionView:
                     transaction_type=self._selected_type,
                     amount_str=amount_str,
                     category_id=self._selected_category_id,
+                    subcategory_id=self._selected_subcategory_id,
+                    clear_subcategory=(self._selected_subcategory_id is None),
                     description=desc,
                     transaction_date=self._selected_date,
                     currency=self._currency,
@@ -595,6 +720,7 @@ class AddEditTransactionView:
                     transaction_type=self._selected_type,
                     amount_str=amount_str,
                     category_id=self._selected_category_id,
+                    subcategory_id=self._selected_subcategory_id,
                     description=desc,
                     transaction_date=self._selected_date,
                     currency=self._currency,

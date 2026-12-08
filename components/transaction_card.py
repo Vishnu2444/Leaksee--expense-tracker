@@ -73,9 +73,12 @@ def build_transaction_card(
     """Build a Stitch-styled transaction row card."""
     icon_name = "payments"
     category_name = "General"
+    category_badge = "General"
 
     if transaction.category is not None:
         category_name = transaction.category.name
+        sub_obj = getattr(transaction, "subcategory", None)
+        category_badge = f"{category_name} • {sub_obj.name}" if sub_obj is not None else category_name
         if transaction.category.icon:
             icon_name = transaction.category.icon
 
@@ -168,7 +171,7 @@ def build_transaction_card(
                             weight=ft.FontWeight.W_700,
                         ),
                         ft.Text(
-                            category_name.upper(),
+                            category_badge.upper(),
                             color=cat_color,
                             size=10,
                             weight=ft.FontWeight.W_700,

@@ -110,23 +110,53 @@ class AnalyticsService:
         Return category-wise spending distribution with exact percentage shares,
         icon, and color details, ordered from highest expense to lowest.
         """
+        return self._get_category_distribution(
+            user_id=user_id,
+            start_date=start_date,
+            end_date=end_date,
+            transaction_type=TransactionType.EXPENSE,
+        )
+
+    def get_category_income_distribution(
+        self,
+        user_id: int,
+        start_date: date,
+        end_date: date,
+    ) -> List[Dict[str, Any]]:
+        """
+        Return category-wise income distribution with exact percentage shares,
+        icon, and color details, ordered from highest income to lowest.
+        """
+        return self._get_category_distribution(
+            user_id=user_id,
+            start_date=start_date,
+            end_date=end_date,
+            transaction_type=TransactionType.INCOME,
+        )
+
+    def _get_category_distribution(
+        self,
+        user_id: int,
+        start_date: date,
+        end_date: date,
+        transaction_type: TransactionType,
+    ) -> List[Dict[str, Any]]:
+        """Shared category distribution aggregator for EXPENSE or INCOME."""
         if start_date > end_date:
             raise ValueError("start_date must not be after end_date")
 
         with get_session() as session:
-            # Query all expense transactions in the period
             txns = (
                 session.query(Transaction)
                 .filter(Transaction.user_id == user_id)
-                .filter(Transaction.transaction_type == TransactionType.EXPENSE)
+                .filter(Transaction.transaction_type == transaction_type)
                 .filter(Transaction.transaction_date >= start_date)
                 .filter(Transaction.transaction_date <= end_date)
                 .all()
             )
 
-            total_expenses_paise = sum(t.amount_paise for t in txns)
+            total_paise = sum(t.amount_paise for t in txns)
 
-            # Group transactions by category
             category_data: Dict[Optional[int], Dict[str, Any]] = {}
             uncategorized_txns = []
 
@@ -153,8 +183,8 @@ class AnalyticsService:
 
             for cat_id, data in category_data.items():
                 pct = (
-                    (data["amount_paise"] / total_expenses_paise * 100.0)
-                    if total_expenses_paise > 0
+                    (data["amount_paise"] / total_paise * 100.0)
+                    if total_paise > 0
                     else 0.0
                 )
                 results.append({
@@ -170,8 +200,8 @@ class AnalyticsService:
             if uncategorized_txns:
                 uncat_total = sum(t.amount_paise for t in uncategorized_txns)
                 pct = (
-                    (uncat_total / total_expenses_paise * 100.0)
-                    if total_expenses_paise > 0
+                    (uncat_total / total_paise * 100.0)
+                    if total_paise > 0
                     else 0.0
                 )
                 results.append({
@@ -184,7 +214,6 @@ class AnalyticsService:
                     "transaction_count": len(uncategorized_txns),
                 })
 
-            # Sort by expenditure descending
             results.sort(key=lambda item: item["amount_paise"], reverse=True)
             return results
 

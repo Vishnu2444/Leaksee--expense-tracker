@@ -14,11 +14,13 @@ Usage:
 
 from __future__ import annotations
 
+import atexit
 import logging
+import sqlite3
 from contextlib import contextmanager
 from typing import Generator
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -75,23 +77,93 @@ _SessionFactory: sessionmaker[Session] = sessionmaker(bind=_engine, expire_on_co
 # Public API
 # ---------------------------------------------------------------------------
 
+def _create_startup_backup() -> None:
+    """Create a transactionally consistent backup before applying migrations."""
+    if not DATABASE_PATH.exists() or DATABASE_PATH.stat().st_size == 0:
+        return
+    backup_path = DATABASE_PATH.parent / "leaksee_auto_backup.db"
+    try:
+        with sqlite3.connect(str(DATABASE_PATH)) as src_conn:
+            with sqlite3.connect(str(backup_path)) as dst_conn:
+                src_conn.backup(dst_conn)
+    except Exception as exc:
+        logger.warning("Could not create startup safety backup: %s", exc)
+
+
+def _ensure_schema_migrations(engine: Engine) -> None:
+    """
+    Idempotently add any new columns defined in ORM models to existing SQLite
+    tables so APK updates never lose existing user rows or fail on schema drift.
+    """
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            existing_cols = {col["name"] for col in inspector.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in existing_cols:
+                    continue
+                col_type = column.type.compile(dialect=engine.dialect)
+                if not column.nullable and column.default is None:
+                    # SQLite requires a default when adding NOT NULL columns.
+                    logger.warning(
+                        "Skipping non-nullable column %s.%s without default during auto-migration",
+                        table.name,
+                        column.name,
+                    )
+                    continue
+                null_sql = "NULL" if column.nullable else "NOT NULL"
+                default_sql = ""
+                if not column.nullable and column.default is not None and not callable(column.default.arg):
+                    val = column.default.arg
+                    if isinstance(val, bool):
+                        default_sql = f" DEFAULT {1 if val else 0}"
+                    elif isinstance(val, (int, float)):
+                        default_sql = f" DEFAULT {val}"
+                    elif isinstance(val, str):
+                        escaped = val.replace("'", "''")
+                        default_sql = f" DEFAULT '{escaped}'"
+                    else:
+                        null_sql = "NULL"
+                stmt = f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {col_type} {null_sql}{default_sql}'
+                conn.execute(text(stmt))
+                logger.info("Auto-migrated missing column %s.%s", table.name, column.name)
+
+
+def _checkpoint_wal(mode: str = "PASSIVE") -> None:
+    """Flush SQLite WAL frames into the main database file."""
+    try:
+        if DATABASE_PATH.exists():
+            with _engine.connect() as conn:
+                conn.execute(text(f"PRAGMA wal_checkpoint({mode})"))
+    except Exception:
+        pass
+
+
+atexit.register(_checkpoint_wal, "TRUNCATE")
+
+
 def init_db() -> None:
     """
-    Create all tables if they do not already exist.
+    Create all tables if they do not already exist and run idempotent migrations.
 
     Safe to call on every application startup — uses CREATE TABLE IF NOT EXISTS
-    semantics via SQLAlchemy's create_all().
+    semantics via SQLAlchemy's create_all() plus non-destructive column migration.
 
     Hardened:
     - Verifies directory exists and is writable.
     - If database exists, verifies PRAGMA integrity_check rather than silently overwriting.
+    - Creates a consistent pre-migration safety backup when existing data is present.
     """
     try:
         # 1. Verify parent directory
         if not DATABASE_PATH.parent.exists():
             DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-        # 2. If database exists and is non-empty, verify integrity
+        # 2. If database exists and is non-empty, verify integrity & back up
         if DATABASE_PATH.exists() and DATABASE_PATH.stat().st_size > 0:
             with _engine.connect() as conn:
                 result = conn.execute(text("PRAGMA integrity_check")).fetchone()
@@ -99,9 +171,12 @@ def init_db() -> None:
                     error_msg = f"Database integrity check failed: {result[0]}"
                     logger.critical(error_msg)
                     raise DatabaseCorruptionError(error_msg)
+            _checkpoint_wal("PASSIVE")
+            _create_startup_backup()
 
-        # 3. Idempotent table creation
+        # 3. Idempotent table creation & non-destructive column migrations
         Base.metadata.create_all(_engine)
+        _ensure_schema_migrations(_engine)
         logger.info("Database initialised at %s", DATABASE_URL)
     except DatabaseCorruptionError:
         raise

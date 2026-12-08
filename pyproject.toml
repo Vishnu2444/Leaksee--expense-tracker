@@ -1,12 +1,12 @@
 [project]
 name = "leaksee"
-version = "1.0.0"
+version = "1.0.1"
 description = "Leaksee — Privacy-First AI Personal Expense Tracker"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "flet>=1.0.0",
-    "flet-charts>=0.1.0",
+    "flet==1.0.3",
+    "flet-charts==1.0.3",
     "sqlalchemy>=2.0.0",
     "pydantic>=2.0.0",
     "python-dotenv>=1.0.0",
@@ -64,8 +64,12 @@ package_files = [
 
 [tool.flet.android]
 package = "org.leaksee.leaksee"
-build_number = 1
+build_number = 2
 target_arch = ["arm64-v8a"]
 permissions = [
     "android.permission.INTERNET",
 ]
+
+[tool.flet.flutter.pubspec.dependency_overrides]
+shared_preferences_android = "2.4.28"
+jni_flutter = "1.0.3"

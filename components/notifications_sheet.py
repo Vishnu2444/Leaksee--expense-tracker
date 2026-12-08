@@ -168,7 +168,6 @@ def show_notifications_dialog(page: ft.Page, switch_to_tab: Optional[Callable[[i
         sym = CURRENCY_SYMBOLS.get(cur, "₹")
 
         txns = txn_service.list_transactions(user_id=user_id)
-        peer_enabled = (prof_service.get_preference(user_id, "ai_peer_insights_enabled", "true") or "").lower() == "true"
         daily_check_time = prof_service.get_preference(user_id, "daily_expense_check_time", "8:00 PM")
 
         # 1. Daily check reminder notice if active
@@ -185,21 +184,7 @@ def show_notifications_dialog(page: ft.Page, switch_to_tab: Optional[Callable[[i
                 )
             )
 
-        # 2. Peer insights card (only if enabled and user has a profession)
-        if peer_enabled and user and user.profession:
-            cards_list.append(
-                _notification_card(
-                    icon=ft.Icons.AUTO_AWESOME,
-                    icon_color=accent_purple,
-                    title="Peer Insights Active",
-                    message=f"Spending metrics benchmarked against {user.profession} lifestyle standards.",
-                    badge_text="INSIGHT",
-                    badge_color=accent_purple,
-                    timestamp="ACTIVE",
-                )
-            )
-
-        # 3. Recent actual transactions as notifications
+        # 2. Recent actual transactions as notifications
         for t in sorted(txns, key=lambda x: (x.transaction_date, x.id), reverse=True)[:5]:
             is_income = t.transaction_type == TransactionType.INCOME
             cat_name = t.category.name if t.category else "General"

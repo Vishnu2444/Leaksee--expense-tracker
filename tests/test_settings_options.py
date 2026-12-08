@@ -7,11 +7,9 @@ Validates that all options shown in the Settings UI are fully functional:
    - Monthly budget editing and formatting
    - Tracked since display
 2. AI & Automation:
-   - Cloud AI (Google Gemini) toggle persistence & AIService integration
-   - AI Peer Insights toggle persistence
    - Smart Categorization toggle persistence
-   - AI Voice & Floating Bar toggle persistence
    - Privacy & Storage dialog trigger
+   - Unused options (Cloud AI, AI Peer Insights, AI Voice & Floating Bar) removed
 3. Preferences & Region:
    - Primary Currency selection and symbol updating
    - Category management dialog trigger
@@ -102,28 +100,14 @@ class TestSettingsOptions:
         view = PersonalizationView()
         view.refresh()
 
-        # Toggle Cloud AI
-        view._on_switch_toggle("cloud_ai_enabled", "Cloud AI (Google Gemini)", MockEvent(True))
-        assert prof_service.get_preference(user.id, "cloud_ai_enabled") == "true"
-
-        ai_service = AIService()
-        assert ai_service.is_cloud_ai_enabled(user.id) is False or ai_service.is_configured() is False
-        # When configured with API key, is_cloud_ai_enabled checks this preference:
-        with pytest.MonkeyPatch.context() as m:
-            m.setattr(ai_service, "is_configured", lambda: True)
-            assert ai_service.is_cloud_ai_enabled(user.id) is True
-
-        # Toggle Peer Insights
-        view._on_switch_toggle("ai_peer_insights_enabled", "AI Peer Insights", MockEvent(False))
-        assert prof_service.get_preference(user.id, "ai_peer_insights_enabled") == "false"
+        # Unused AI options should not be present on the view
+        assert not hasattr(view, "_cloud_ai_switch")
+        assert not hasattr(view, "_peer_insights_switch")
+        assert not hasattr(view, "_ai_voice_switch")
 
         # Toggle Smart Categorization
         view._on_switch_toggle("smart_categorization_enabled", "Smart Categorization", MockEvent(False))
         assert prof_service.get_preference(user.id, "smart_categorization_enabled") == "false"
-
-        # Toggle AI Voice
-        view._on_switch_toggle("ai_voice_bar_enabled", "AI Voice & Floating Bar", MockEvent(False))
-        assert prof_service.get_preference(user.id, "ai_voice_bar_enabled") == "false"
 
         # Toggle Biometric
         view._on_switch_toggle("biometric_enabled", "Biometric / Face ID Login", MockEvent(True))

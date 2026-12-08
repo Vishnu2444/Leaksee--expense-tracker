@@ -65,7 +65,7 @@ from utils.date_utils import (
     date_range_today,
     today,
 )
-from utils.formatting import format_currency
+from utils.formatting import format_currency, format_saved_time
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +220,14 @@ class TransactionsView:
             self._theme_icon.update()
         except Exception:
             pass
+        self._search_input.bgcolor = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        self._search_input.border_color = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        self._search_input.text_style = ft.TextStyle(color="#FFFFFF" if is_dark else COLOR_ON_SURFACE, size=14)
+        self._search_input.hint_style = ft.TextStyle(color="#94A3B8" if is_dark else COLOR_OUTLINE, size=13)
+        try:
+            self._search_input.update()
+        except Exception:
+            pass
         self._update_chip_styles()
 
     def _on_search_change(self, e) -> None:
@@ -337,6 +345,11 @@ class TransactionsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._search_input.bgcolor = card_bg
+        self._search_input.border_color = border_col
+        self._search_input.text_style = ft.TextStyle(color=text_col, size=14)
+        self._search_input.hint_style = ft.TextStyle(color=sub_col, size=13)
 
         active_count = self._get_active_filters_count()
 
@@ -485,6 +498,11 @@ class TransactionsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._search_input.bgcolor = card_bg
+        self._search_input.border_color = border_col
+        self._search_input.text_style = ft.TextStyle(color=text_col, size=14)
+        self._search_input.hint_style = ft.TextStyle(color=sub_col, size=13)
 
         # Top App Bar
         top_bar = ft.Container(
@@ -721,6 +739,11 @@ class TransactionsView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._search_input.bgcolor = card_bg
+        self._search_input.border_color = border_col
+        self._search_input.text_style = ft.TextStyle(color=text_col, size=14)
+        self._search_input.hint_style = ft.TextStyle(color=sub_col, size=13)
         border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
 
         temp_type = self._filter_type
@@ -1652,8 +1675,13 @@ class TransactionsView:
                 for section_label, group_txns in groups.items():
                     item_controls = []
                     for t in group_txns:
-                        cat_name = t.category.name if t.category else (t.description or "Expense")
-                        item_title = t.description or cat_name
+                        if t.category and getattr(t, "subcategory", None):
+                            cat_name = f"{t.category.name} • {t.subcategory.name}"
+                        elif t.category:
+                            cat_name = t.category.name
+                        else:
+                            cat_name = t.description or "Expense"
+                        item_title = t.description or (t.category.name if t.category else "Expense")
                         c_icon = _resolve_icon(t.category.icon if t.category else "")
                         c_color = getattr(t.category, "color", None) or (COLOR_PRIMARY if t.transaction_type == TransactionType.INCOME else "#CA3513")
                         is_inc = t.transaction_type == TransactionType.INCOME
@@ -1661,7 +1689,10 @@ class TransactionsView:
                         item_controls.append(
                             self._build_item(
                                 title=item_title,
-                                dt_str=t.transaction_date.strftime("%I:%M %p") if hasattr(t.transaction_date, "strftime") else "Logged",
+                                dt_str=format_saved_time(
+                                    getattr(t, "created_at", None),
+                                    getattr(t, "transaction_date", None),
+                                ),
                                 amount_paise=t.amount_paise,
                                 icon=c_icon,
                                 icon_color=c_color,
