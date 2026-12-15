@@ -408,8 +408,112 @@ class WelcomeView:
 
             show_cloud_account_dialog(self._page, on_change=_after_cloud_close, initial_mode="LOGIN")
 
+        def _on_google_welcome_login(ev):
+            if not self._page:
+                return
+            from screens.auth.auth_dialog import start_google_login_flow
+
+            def _done_google():
+                if self._profile_service.has_profile():
+                    self._on_complete()
+
+            def _err_google(msg: str):
+                self._error_text.value = msg
+                self._error_text.visible = True
+                try:
+                    self._error_text.update()
+                except Exception:
+                    pass
+
+            self._error_text.visible = False
+            start_google_login_flow(self._page, on_complete=_done_google, on_error=_err_google)
+
+        def _on_google_welcome_restore_file(ev):
+            if not self._page:
+                return
+            from screens.auth.auth_dialog import trigger_restore_from_drive_files
+
+            def _restored(_res):
+                self._on_complete()
+
+            def _err_restore(msg: str):
+                self._error_text.value = msg
+                self._error_text.visible = True
+                try:
+                    self._error_text.update()
+                except Exception:
+                    pass
+
+            self._error_text.visible = False
+            trigger_restore_from_drive_files(self._page, 1, on_success=_restored, on_error=_err_restore)
+
+        is_dark = theme_manager.is_dark()
+        card_bg_w = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        border_col_w = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        text_col_w = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+
+        google_welcome_card = ft.Container(
+            bgcolor=card_bg_w,
+            border=ft.Border.all(1.5, ft.Colors.with_opacity(0.35, COLOR_PRIMARY)),
+            border_radius=18,
+            padding=ft.Padding.all(14),
+            content=ft.Column(
+                spacing=10,
+                controls=[
+                    ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Container(
+                                width=38,
+                                height=38,
+                                border_radius=12,
+                                bgcolor=ft.Colors.with_opacity(0.12, COLOR_PRIMARY),
+                                alignment=ft.Alignment.CENTER,
+                                content=ft.Icon(ft.Icons.ACCOUNT_CIRCLE, color=COLOR_PRIMARY, size=22),
+                            ),
+                            ft.Column(
+                                spacing=2,
+                                expand=True,
+                                controls=[
+                                    ft.Text("Quick Start with Google", size=14, weight=ft.FontWeight.W_800, color=text_col_w),
+                                    ft.Text("Sign in or restore an existing backup from Google Drive / Files", size=11, color=COLOR_OUTLINE),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.OutlinedButton(
+                        content=ft.Row(
+                            spacing=8,
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(ft.Icons.LOGIN, size=18, color=COLOR_PRIMARY),
+                                ft.Text("Continue with Google", size=13, weight=ft.FontWeight.W_700, color=text_col_w),
+                            ],
+                        ),
+                        style=ft.ButtonStyle(
+                            side=ft.BorderSide(1.5, COLOR_PRIMARY),
+                            shape=ft.RoundedRectangleBorder(radius=12),
+                            padding=ft.Padding.symmetric(vertical=12, horizontal=12),
+                        ),
+                        on_click=_on_google_welcome_login,
+                    ),
+                    ft.TextButton(
+                        content=ft.Row(
+                            spacing=6,
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(ft.Icons.RESTORE_PAGE, size=16, color=COLOR_EMERALD_ACCENT),
+                                ft.Text("Restore Backup from Google Drive / Files", size=12, weight=ft.FontWeight.W_600, color=COLOR_EMERALD_ACCENT),
+                            ],
+                        ),
+                        on_click=_on_google_welcome_restore_file,
+                    ),
+                ],
+            ),
+        )
+
         cloud_restore_btn = ft.TextButton(
-            content=ft.Text("Already have a Cloud Account? Sign In & Restore", size=12, color=COLOR_PRIMARY),
+            content=ft.Text("Already have an Account? Sign In & Restore", size=12, color=COLOR_PRIMARY),
             on_click=_open_cloud_restore,
         )
 
@@ -431,13 +535,23 @@ class WelcomeView:
         )
 
         skip_btn = ft.TextButton(
-            content=ft.Text("I'll configure this later", color=COLOR_OUTLINE, size=13),
+            content=ft.Text("Skip Google Login & configure later", color=COLOR_OUTLINE, size=13),
             on_click=self._on_skip,
         )
 
         form_column = ft.Column(
             spacing=16,
             controls=[
+                google_welcome_card,
+                ft.Row(
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Container(expand=True, height=1, bgcolor=border_col_w),
+                        ft.Text("OR SET UP OFFLINE PROFILE", size=10, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
+                        ft.Container(expand=True, height=1, bgcolor=border_col_w),
+                    ],
+                ),
                 # Full Name
                 ft.Column(
                     spacing=6,

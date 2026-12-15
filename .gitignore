@@ -1,56 +1,12 @@
-# Environment & Secrets
-.env
-*.env
-
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
+.venv/
+venv/
+.env
+*.db
+*.sqlite3
 build/
 dist/
-*.egg-info/
-.eggs/
-
-# Virtual Environments
-venv/
-env/
-.venv/
-
-# Database files
-data/
-*.db
-*.db-*
-*.sqlite
-*.sqlite3
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-coverage.xml
-
-# Kivy
-*.kivy
-
-# Buildozer
-.buildozer/
-bin/
-
-# Logs
-*.log
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Design prototypes / generated reference assets
-web_ui/
-stitch_ai_personal_expense_tracker/
+*.apk
+*.jks
+*.keystore

@@ -99,6 +99,7 @@ class PersonalizationView:
         self._email_text = ft.Text("", size=11, color=COLOR_OUTLINE)
         self._budget_text = ft.Text("₹0", size=14, weight=ft.FontWeight.W_700, color=COLOR_ON_SURFACE)
         self._tracked_since_text = ft.Text("Jan 2026", size=14, weight=ft.FontWeight.W_700, color=COLOR_ON_SURFACE)
+        self._profile_cloud_box = ft.Container()
 
         # Region & Preferences controls
         self._currency_text = ft.Text("INR (₹)", size=11, weight=ft.FontWeight.W_700, color=COLOR_PRIMARY)
@@ -858,21 +859,371 @@ class PersonalizationView:
             except Exception:
                 pass
 
-    def _open_cloud_account_dialog(self, e=None) -> None:
+    def _open_cloud_account_dialog(self, e=None, initial_mode: str = "LOGIN") -> None:
         from screens.auth.auth_dialog import show_cloud_account_dialog
         if self._page:
-            show_cloud_account_dialog(self._page, on_change=self.refresh)
+            show_cloud_account_dialog(self._page, on_change=self.refresh, initial_mode=initial_mode)
+
+    def _open_add_account_dialog(self, e=None) -> None:
+        from screens.auth.auth_dialog import show_add_leaksee_account_dialog
+        if self._page:
+            show_add_leaksee_account_dialog(self._page, on_change=self.refresh)
+
+    def _open_google_login(self, e=None) -> None:
+        from screens.auth.auth_dialog import start_google_login_flow
+        if self._page:
+            start_google_login_flow(self._page, on_complete=self.refresh)
+
+    def _open_google_drive_permission(self, user_id: int, email: str = "") -> None:
+        from screens.auth.auth_dialog import show_google_drive_permission_dialog
+        if self._page:
+            show_google_drive_permission_dialog(
+                self._page,
+                user_id=user_id,
+                email=email,
+                on_done=self.refresh,
+            )
+
+    def _update_profile_cloud_box(self, user_id: int) -> None:
+        is_dark = theme_manager.is_dark()
+        input_bg = "#0F1726" if is_dark else COLOR_SURFACE_LOW
+        border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
+        primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        g_signed_in = False
+        g_drive_ok = False
+        g_email = ""
+        try:
+            from services.google_drive_service import GoogleDriveService
+            g_sess = GoogleDriveService().get_session_info(user_id)
+            g_signed_in = bool(g_sess.get("signed_in"))
+            g_drive_ok = bool(g_sess.get("drive_connected"))
+            g_email = g_sess.get("email") or ""
+        except Exception:
+            pass
+
+        s_signed_in = False
+        s_email = ""
+        try:
+            from services.supabase_service import SupabaseService
+            sess = SupabaseService().get_session_info(user_id)
+            s_signed_in = bool(sess.get("signed_in"))
+            s_email = sess.get("email") or ""
+        except Exception:
+            pass
+
+        l_signed_in = False
+        l_email = ""
+        try:
+            l_sess = self._profile_service.get_local_email_session(user_id)
+            l_signed_in = bool(l_sess.get("signed_in"))
+            l_email = l_sess.get("email") or ""
+        except Exception:
+            pass
+
+        acc_count = 1
+        try:
+            acc_count = len(self._profile_service.list_users())
+        except Exception:
+            pass
+
+        self._profile_cloud_box.bgcolor = input_bg
+        self._profile_cloud_box.border = ft.Border.all(
+            1,
+            ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT) if (g_signed_in or s_signed_in or l_signed_in) else border_col,
+        )
+        self._profile_cloud_box.border_radius = 14
+        self._profile_cloud_box.padding = ft.Padding.symmetric(horizontal=12, vertical=10)
+
+        if g_signed_in:
+            header_title = "Google Drive Active" if g_drive_ok else "Signed In with Google"
+            action_controls = []
+            if not g_drive_ok:
+                action_controls.append(
+                    ft.Container(
+                        expand=True,
+                        bgcolor=COLOR_EMERALD_ACCENT,
+                        border_radius=10,
+                        padding=ft.Padding.symmetric(vertical=7),
+                        alignment=ft.Alignment.CENTER,
+                        ink=True,
+                        on_click=lambda e, uid=user_id, em=g_email: self._open_google_drive_permission(uid, em),
+                        content=ft.Text("Allow Google Drive", size=11, weight=ft.FontWeight.W_700, color="#FFFFFF"),
+                    )
+                )
+            action_controls.extend([
+                ft.Container(
+                    expand=True,
+                    bgcolor=primary_col,
+                    border_radius=10,
+                    padding=ft.Padding.symmetric(vertical=7),
+                    alignment=ft.Alignment.CENTER,
+                    ink=True,
+                    on_click=lambda e: self._open_cloud_account_dialog(initial_mode="LOGIN"),
+                    content=ft.Text(f"Accounts ({acc_count})", size=11, weight=ft.FontWeight.W_700, color="#FFFFFF"),
+                ),
+                ft.Container(
+                    expand=True,
+                    bgcolor=f"{COLOR_EMERALD_ACCENT}22",
+                    border=ft.Border.all(1, COLOR_EMERALD_ACCENT),
+                    border_radius=10,
+                    padding=ft.Padding.symmetric(vertical=7),
+                    alignment=ft.Alignment.CENTER,
+                    ink=True,
+                    on_click=self._open_add_account_dialog,
+                    content=ft.Text("+ Add", size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                ),
+            ])
+            self._profile_cloud_box.content = ft.Column(
+                spacing=8,
+                controls=[
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.ADD_TO_DRIVE if g_drive_ok else ft.Icons.ACCOUNT_CIRCLE,
+                                color=COLOR_EMERALD_ACCENT if g_drive_ok else primary_col,
+                                size=18,
+                            ),
+                            ft.Column(
+                                spacing=1,
+                                expand=True,
+                                controls=[
+                                    ft.Text(header_title, size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT if g_drive_ok else primary_col),
+                                    ft.Text(g_email or "Google Account", size=11, color=text_col, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Row(spacing=6, controls=action_controls),
+                ],
+            )
+        elif s_signed_in or l_signed_in:
+            active_mail = s_email if s_signed_in else l_email
+            active_title = "Cloud Account Connected" if s_signed_in else "Signed In (Leaksee Account)"
+            self._profile_cloud_box.content = ft.Column(
+                spacing=8,
+                controls=[
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Row(
+                                spacing=8,
+                                expand=True,
+                                controls=[
+                                    ft.Icon(ft.Icons.CLOUD_DONE, color=COLOR_EMERALD_ACCENT, size=18),
+                                    ft.Column(
+                                        spacing=1,
+                                        expand=True,
+                                        controls=[
+                                            ft.Text(active_title, size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                                            ft.Text(active_mail or "Active Account", size=11, color=text_col, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            ft.Container(
+                                expand=True,
+                                bgcolor=primary_col,
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=7),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=lambda e: self._open_cloud_account_dialog(initial_mode="LOGIN"),
+                                content=ft.Text(f"Accounts ({acc_count})", size=11, weight=ft.FontWeight.W_700, color="#FFFFFF"),
+                            ),
+                            ft.Container(
+                                expand=True,
+                                bgcolor=f"{COLOR_EMERALD_ACCENT}22",
+                                border=ft.Border.all(1, COLOR_EMERALD_ACCENT),
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=7),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=self._open_add_account_dialog,
+                                content=ft.Text("+ Add Account", size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        else:
+            self._profile_cloud_box.content = ft.Column(
+                spacing=8,
+                controls=[
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        controls=[
+                            ft.Row(
+                                spacing=8,
+                                expand=True,
+                                controls=[
+                                    ft.Icon(ft.Icons.CLOUD_QUEUE, color=primary_col, size=18),
+                                    ft.Column(
+                                        spacing=1,
+                                        expand=True,
+                                        controls=[
+                                            ft.Text("Leaksee Account & Drive Backup", size=12, weight=ft.FontWeight.W_700, color=text_col),
+                                            ft.Text("Sign in with Google to sync & back up to Google Drive", size=10, color=sub_col),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Container(
+                        bgcolor=ft.Colors.with_opacity(0.12, primary_col),
+                        border=ft.Border.all(1, ft.Colors.with_opacity(0.45, primary_col)),
+                        border_radius=10,
+                        padding=ft.Padding.symmetric(vertical=8, horizontal=10),
+                        ink=True,
+                        on_click=self._open_google_login,
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            spacing=6,
+                            controls=[
+                                ft.Icon(ft.Icons.ACCOUNT_CIRCLE, color=primary_col, size=16),
+                                ft.Text("Continue with Google", size=12, weight=ft.FontWeight.W_700, color=text_col),
+                            ],
+                        ),
+                    ),
+                    ft.Row(
+                        spacing=6,
+                        controls=[
+                            ft.Container(
+                                expand=True,
+                                bgcolor=primary_col,
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=7),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=lambda e: self._open_cloud_account_dialog(initial_mode="LOGIN"),
+                                content=ft.Text("Login", size=11, weight=ft.FontWeight.W_700, color="#FFFFFF"),
+                            ),
+                            ft.Container(
+                                expand=True,
+                                bgcolor=ft.Colors.with_opacity(0.14, COLOR_EMERALD_ACCENT),
+                                border=ft.Border.all(1, COLOR_EMERALD_ACCENT),
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=7),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=lambda e: self._open_cloud_account_dialog(initial_mode="REGISTER"),
+                                content=ft.Text("Register", size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                            ),
+                            ft.Container(
+                                expand=True,
+                                bgcolor=ft.Colors.with_opacity(0.14, COLOR_SECONDARY),
+                                border=ft.Border.all(1, ft.Colors.with_opacity(0.55, COLOR_SECONDARY)),
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=7),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=self._open_add_account_dialog,
+                                content=ft.Text("+ Add", size=11, weight=ft.FontWeight.W_700, color=COLOR_SECONDARY),
+                            ),
+                        ],
+                    ),
+                    ft.Row(
+                        spacing=6,
+                        controls=[
+                            ft.Container(
+                                expand=True,
+                                bgcolor=ft.Colors.with_opacity(0.10, COLOR_PRIMARY),
+                                border=ft.Border.all(1, ft.Colors.with_opacity(0.30, COLOR_PRIMARY)),
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=6),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=self._open_drive_file_backup,
+                                content=ft.Text("Save to Drive / Files", size=10, weight=ft.FontWeight.W_700, color=primary_col),
+                            ),
+                            ft.Container(
+                                expand=True,
+                                bgcolor=ft.Colors.with_opacity(0.10, COLOR_EMERALD_ACCENT),
+                                border=ft.Border.all(1, ft.Colors.with_opacity(0.30, COLOR_EMERALD_ACCENT)),
+                                border_radius=10,
+                                padding=ft.Padding.symmetric(vertical=6),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                on_click=self._open_drive_file_restore,
+                                content=ft.Text("Restore from File", size=10, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
+                            ),
+                        ],
+                    ),
+                ],
+            )
 
     def _open_ota_update_dialog(self, e=None) -> None:
         from services.update_service import show_ota_update_dialog
         if self._page:
             show_ota_update_dialog(self._page)
 
+    def _open_drive_file_backup(self, e=None) -> None:
+        from screens.auth.auth_dialog import trigger_backup_to_drive_files
+        if not self._page:
+            return
+        user_id = self._user.id if self._user else 1
+        trigger_backup_to_drive_files(
+            self._page,
+            user_id,
+            on_success=lambda _path: self._show_snackbar("Backup saved to Google Drive / Files!", COLOR_EMERALD_ACCENT),
+            on_error=lambda msg: self._show_snackbar(f"Save failed: {msg}", COLOR_ERROR),
+        )
+
+    def _open_drive_file_restore(self, e=None) -> None:
+        from screens.auth.auth_dialog import trigger_restore_from_drive_files
+        if not self._page:
+            return
+        user_id = self._user.id if self._user else 1
+
+        def _done(res: dict) -> None:
+            self.refresh()
+            self._show_snackbar(
+                f"Restored {res['restored_transactions']} txns & {res['restored_subscriptions']} subscriptions!",
+                COLOR_EMERALD_ACCENT,
+            )
+
+        trigger_restore_from_drive_files(
+            self._page,
+            user_id,
+            on_success=_done,
+            on_error=lambda msg: self._show_snackbar(f"Restore failed: {msg}", COLOR_ERROR),
+        )
+
     def _on_cloud_sync_click(self, e=None) -> None:
-        """Perform Supabase Cloud sync when signed in, plus local backup snapshot."""
+        """Perform Google Drive or Supabase Cloud sync when signed in, plus local backup snapshot."""
         try:
             user_id = self._user.id if self._user else 1
+            from services.google_drive_service import GoogleDriveService
             from services.supabase_service import SupabaseService
+
+            gdrive = GoogleDriveService()
+            g_sess = gdrive.get_session_info(user_id)
+            if g_sess.get("signed_in"):
+                if not g_sess.get("drive_connected"):
+                    self._open_google_drive_permission(user_id, g_sess.get("email", ""))
+                    return
+                res = gdrive.backup_to_drive(user_id)
+                self._cloud_sync_time_text.value = f"Last synced {res['synced_at']} ({g_sess['email']})"
+                if self._page:
+                    try:
+                        self._cloud_sync_time_text.update()
+                    except Exception:
+                        pass
+                self._show_snackbar(
+                    f"Backed up {res['transactions_backed_up']} entries to Google Drive!",
+                    COLOR_EMERALD_ACCENT,
+                )
+                return
 
             supa = SupabaseService()
             sess = supa.get_session_info(user_id)
@@ -1460,6 +1811,7 @@ class PersonalizationView:
         )
 
         # 1. User Profile Card
+        self._update_profile_cloud_box(self._user.id if self._user else 1)
         profile_card = ft.Container(
             bgcolor=card_bg,
             border=ft.Border.all(1, border_col),
@@ -1599,6 +1951,8 @@ class PersonalizationView:
                             ),
                         ],
                     ),
+                    # Quick Cloud Account Login / Register Bar in Profile
+                    self._profile_cloud_box,
                 ],
             ),
         )
@@ -1881,6 +2235,56 @@ class PersonalizationView:
                             ],
                         ),
                     ),
+                    # Save / Restore Uninstall-Safe Backup to Google Drive / Files Row
+                    ft.Container(
+                        padding=ft.Padding.symmetric(vertical=8),
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            controls=[
+                                ft.Row(
+                                    spacing=12,
+                                    expand=True,
+                                    controls=[
+                                        ft.Container(
+                                            width=38,
+                                            height=38,
+                                            border_radius=12,
+                                            bgcolor=ft.Colors.with_opacity(0.12, COLOR_PRIMARY),
+                                            alignment=ft.Alignment.CENTER,
+                                            content=ft.Icon(ft.Icons.ADD_TO_DRIVE, color=COLOR_PRIMARY, size=18),
+                                        ),
+                                        ft.Column(
+                                            spacing=2,
+                                            expand=True,
+                                            controls=[
+                                                ft.Text("Save / Restore Backup (Drive)", size=13, weight=ft.FontWeight.W_600, color=text_col),
+                                                ft.Text("Save JSON directly to Google Drive or Files", size=11, color=sub_col),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                                ft.Row(
+                                    spacing=6,
+                                    controls=[
+                                        ft.ElevatedButton(
+                                            "Save",
+                                            bgcolor=COLOR_PRIMARY,
+                                            color="#FFFFFF",
+                                            height=32,
+                                            border_radius=12,
+                                            on_click=self._open_drive_file_backup,
+                                        ),
+                                        ft.OutlinedButton(
+                                            "Restore",
+                                            height=32,
+                                            border_radius=12,
+                                            on_click=self._open_drive_file_restore,
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                    ),
                     # Export Financial Ledger Row
                     ft.Container(
                         padding=ft.Padding.symmetric(vertical=8),
@@ -2114,7 +2518,10 @@ class PersonalizationView:
                 else:
                     self._prof_text.value = ""
 
-                email_pref = self._profile_service.get_preference(user_id, "user_email")
+                email_pref = (
+                    self._profile_service.get_preference(user_id, "cloud_user_email")
+                    or self._profile_service.get_preference(user_id, "user_email")
+                )
                 if not email_pref:
                     clean_name = self._user.name.lower().replace(" ", "") if self._user.name else "user"
                     email_pref = f"{clean_name}@leaksee.app"
@@ -2166,6 +2573,7 @@ class PersonalizationView:
                 self._export_path_pill_text.value = "data/"
                 self._export_path_subtitle_text.value = "Saved to project data/ folder"
 
+            self._update_profile_cloud_box(user_id)
             self._update_theme_buttons()
             if self._page:
                 try:

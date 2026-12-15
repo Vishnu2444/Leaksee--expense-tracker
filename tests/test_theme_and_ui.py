@@ -270,8 +270,8 @@ def test_dashboard_quick_add_income_modal():
     assert ctrl is not None
 
     # Verify both Add Expense and Add Income are in the quick action row
-    # In dash.build(), controls[1] is scroll_content, and its first control is top formula, second is quick_actions_row
-    scroll_col = ctrl.controls[1]
+    # In dash.build(), controls[0] is top_bar inside ListView and controls[1].content holds the Home Column
+    scroll_col = ctrl.controls[1].content
     quick_actions = scroll_col.controls[1]
     assert len(quick_actions.controls) == 4
     # Button 0 is Add Expense, Button 1 is Add Income

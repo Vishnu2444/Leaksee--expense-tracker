@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en" style="">
+
+<head>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet">
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Welcome to ExpenseAI - Create Profile</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"
+    rel="stylesheet">
+  <!-- Material Symbols Outlined -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+    rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#8a4cfc",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#fffbff",
+            "on-primary-fixed-variant": "#0036bb",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "inverse-surface": "#2a3040",
+            "on-primary-container": "#eeeeff",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-surface-variant": "#434656",
+            "background": "#faf8ff",
+            "secondary-fixed": "#eaddff",
+            "on-tertiary-container": "#ffebe7",
+            "error": "#ba1a1a",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c5d9",
+            "surface-container-highest": "#dde2f7",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-tint": "#094af0",
+            "surface-dim": "#d4d9ef",
+            "on-surface": "#151b2b",
+            "surface-container-high": "#e2e7fd",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001354",
+            "on-tertiary-fixed": "#3d0600",
+            "tertiary-container": "#ca3513",
+            "on-secondary-fixed": "#25005a",
+            "surface-container": "#eaedff",
+            "error-container": "#ffdad6",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "tertiary-fixed": "#ffdad2",
+            "outline": "#747688",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#a41f00",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde2f7",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "primary-fixed": "#dde1ff",
+            "inverse-primary": "#b8c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "display-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-caps": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-lg": [
+              "48px",
+              {
+                "lineHeight": "56px",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "0em",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "12px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.005em",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.005em",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "display-sm": [
+              "32px",
+              {
+                "lineHeight": "40px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "display-lg-mobile": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-caps": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.06em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+
+    /* Soft ambient mesh gradient reflecting the warm luminous fintech aesthetic */
+    .bg-ambient-glow {
+      background: radial-gradient(circle at 10% 10%, rgba(221, 225, 255, 0.6) 0%, transparent 50%),
+        radial-gradient(circle at 90% 20%, rgba(234, 221, 255, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(255, 218, 210, 0.35) 0%, transparent 50%),
+        #FAF8FF;
+    }
+
+    .dark .bg-ambient-glow {
+      background: radial-gradient(circle at 20% 15%, rgba(42, 91, 255, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(113, 42, 226, 0.15) 0%, transparent 50%),
+        #090D16;
+    }
+  </style>
+</head>
+
+<body
+  class="bg-ambient-glow text-on-surface min-h-full font-body-md text-body-md flex justify-center items-start antialiased transition-colors duration-300 dark:bg-slate-900 dark:text-slate-100">
+  <!-- Mobile Simulator Frame -->
+  <main class="w-full max-w-[430px] min-h-screen bg-transparent flex flex-col justify-between px-4 pt-3 pb-8 relative">
+    <!-- Top Status Bar & Action Bar -->
+    <header class="w-full pt-1 pb-4 flex flex-col gap-3">
+      <!-- Native Mobile Status Line -->
+      <div class="flex justify-between items-center px-1 text-on-surface">
+        <span class="font-label-md text-label-md font-bold tracking-tight">9:41</span>
+        <div class="flex items-center gap-1.5 text-on-surface">
+          <span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span>
+          <span class="material-symbols-outlined text-[15px]">wifi</span>
+          <span class="material-symbols-outlined text-[17px]">battery_full</span>
+        </div>
+      </div>
+      <!-- Top Header Row: Step Tracker & Dark Mode Toggle -->
+      <div class="flex items-center justify-between mt-1">
+        <!-- Step Indicator Pill -->
+        <div
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/40 shadow-sm dark:bg-slate-800 dark:border-slate-700">
+          <div class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></div>
+          <span class="font-label-caps text-label-caps text-primary uppercase font-bold tracking-wider">LEAKSEE · STEP
+            1 OF 2</span>
+        </div>
+        <!-- Interactive Dark Mode Switcher -->
+        <button aria-label="Toggle dark mode"
+          class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center text-on-surface shadow-sm hover:opacity-80 active:scale-95 transition-all duration-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          id="themeToggleBtn" type="button"
+          onclick="document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light')">
+          <span class="material-symbols-outlined text-[20px] text-on-surface" id="themeIcon">dark_mode</span>
+        </button>
+      </div>
+      <!-- Progress Track -->
+      <div class="w-full bg-surface-container-highest/60 h-1.5 rounded-full overflow-hidden mt-1">
+        <div class="bg-primary-container h-full rounded-full transition-all duration-500" style="width: 50%;"></div>
+      </div>
+    </header>
+    <!-- Content Canvas -->
+    <div class="flex-1 flex flex-col justify-start">
+      <!-- Greeting & Header Title -->
+      <section class="mt-2 mb-6">
+        <div class="flex items-center gap-2 mb-1.5">
+          <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface tracking-tight">Welcome
+            to LEAKSEE</h1>
+          <span class="text-2xl select-none animate-bounce">👋</span>
+        </div>
+        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">Let's set up your personalized
+          ledger and Leaksee AI smart predictions.</p>
+      </section>
+      <!-- User Information Form -->
+      <form class="flex flex-col gap-4" id="onboardingForm" onsubmit="event.preventDefault();">
+        <!-- Input 1: Full Name -->
+        <div class="flex flex-col gap-1.5">
+          <label class="font-label-lg text-label-lg text-on-surface flex items-center justify-between" for="fullName">
+            <span class="">Full Name <span class="text-tertiary font-bold">*</span></span>
+            <span class="font-label-caps text-label-caps text-primary flex items-center gap-0.5">
+              <span class="material-symbols-outlined text-[14px]">verified</span> Verified
+            </span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              class="w-full h-12 px-4 rounded-[16px] bg-surface-container-lowest border border-outline-variant/60 font-body-lg text-body-lg text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400"
+              id="fullName" placeholder="Enter your full name" required="" type="text" value="Vishnu">
+            <span
+              class="absolute right-3.5 flex items-center text-emerald-600 bg-emerald-50 rounded-full p-1 pointer-events-none">
+              <span class="material-symbols-outlined text-[18px]">check</span>
+            </span>
+          </div>
+        </div>
+        <!-- Input 2: Profession Selector Chips -->
+        <div class="flex flex-col gap-2 pt-1">
+          <label class="font-label-lg text-label-lg text-on-surface">
+            Profession <span class="text-tertiary font-bold">*</span>
+          </label>
+          <!-- Chips cluster -->
+          <div class="flex flex-wrap gap-2" id="professionChips">
+            <!-- Selected Pill -->
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-on-surface text-surface-container-lowest shadow-sm transition-all duration-150 active:scale-95"
+              data-value="Software Engineer" type="button">
+              <span class="material-symbols-outlined text-[16px]">code</span>
+              <span class="">Software Engineer</span>
+              <span class="material-symbols-outlined text-[14px]">check</span>
+            </button>
+            <!-- Regular Inactive Pills -->
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"
+              data-value="Freelancer" type="button">
+              <span class="material-symbols-outlined text-[16px]">laptop_chromebook</span>
+              <span class="">Freelancer</span>
+            </button>
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"
+              data-value="Business Owner" type="button">
+              <span class="material-symbols-outlined text-[16px]">storefront</span>
+              <span class="">Business Owner</span>
+            </button>
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"
+              data-value="Doctor" type="button">
+              <span class="material-symbols-outlined text-[16px]">medical_services</span>
+              <span class="">Doctor</span>
+            </button>
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"
+              data-value="Student" type="button">
+              <span class="material-symbols-outlined text-[16px]">school</span>
+              <span class="">Student</span>
+            </button>
+            <button
+              class="profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"
+              data-value="Others" type="button"><span
+                class="material-symbols-outlined text-[16px]">more_horiz</span><span class="">Others</span></button>
+          </div>
+        </div>
+        <!-- 2-Column Row: Age & Monthly Income -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <!-- Input 3: Age -->
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-lg text-label-lg text-on-surface flex items-center gap-1" for="userAge">
+              <span class="">Age</span>
+              <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(optional)</span>
+            </label>
+            <div class="relative flex items-center"><input
+                class="w-full h-12 pl-4 pr-10 rounded-[16px] bg-surface-container-lowest border border-outline-variant/60 font-body-lg text-body-lg text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400"
+                id="userAge" placeholder="e.g. 26" type="text" value="26 yrs"><span
+                class="material-symbols-outlined absolute right-3 text-outline text-[20px] pointer-events-none select-none">calendar_month</span>
+            </div>
+          </div>
+          <!-- Input 4: Monthly Income -->
+          <div class="flex flex-col gap-1.5">
+            <label class="font-label-lg text-label-lg text-on-surface flex items-center gap-1" for="monthlyIncome">
+              <span class="">Monthly Income</span>
+              <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(opt)</span>
+            </label>
+            <div class="relative flex items-center"><input
+                class="w-full h-12 pl-4 pr-10 rounded-[16px] bg-surface-container-lowest border border-outline-variant/60 font-body-lg text-body-lg text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400"
+                id="monthlyIncome" placeholder="₹ Amount" type="text" value="₹ 60,000 / mo"><span
+                class="material-symbols-outlined absolute right-3 text-primary text-[20px] pointer-events-none select-none">trending_up</span>
+            </div>
+          </div>
+        </div>
+        <!-- Input 5: City / Location -->
+        <div class="flex flex-col gap-1.5 pt-1">
+          <label class="font-label-lg text-label-lg text-on-surface flex items-center gap-1" for="userCity">
+            <span class="">City / Location</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(optional)</span>
+          </label>
+          <div class="relative flex items-center"><span
+              class="material-symbols-outlined absolute left-3.5 text-tertiary-container text-[20px] pointer-events-none select-none">location_on</span><input
+              class="w-full h-12 pl-10 pr-10 rounded-[16px] bg-surface-container-lowest border border-outline-variant/60 font-body-lg text-body-lg text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400"
+              id="userCity" placeholder="City, Country" type="text" value="Bengaluru, India"><span
+              class="material-symbols-outlined absolute right-3.5 text-outline text-[20px] pointer-events-none select-none">my_location</span>
+          </div>
+        </div>
+        <!-- Privacy & Security Assurance Note -->
+        <div class="flex flex-col gap-2 pt-1">
+          <div class="flex items-center justify-between"><label
+              class="font-label-lg text-label-lg text-on-surface flex items-center gap-1"><span class="">Primary
+                Currency</span><span class="text-tertiary font-bold">*</span></label><span
+              class="font-label-caps text-label-caps text-primary font-bold">₹ INR AUTO-DETECTED</span></div>
+          <div class="grid grid-cols-4 gap-2" id="currencyChips"><button type="button"
+              class="currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-on-surface text-surface-container-lowest shadow-sm transition-all duration-150 active:scale-95"><span
+                class="font-bold text-[15px]">₹</span><span class="">INR</span><span
+                class="material-symbols-outlined text-[14px]">check</span></button><button type="button"
+              class="currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"><span
+                class="font-bold text-[15px]">$</span><span class="">USD</span></button><button type="button"
+              class="currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"><span
+                class="font-bold text-[15px]">€</span><span class="">EUR</span></button><button type="button"
+              class="currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200"><span
+                class="font-bold text-[15px]">£</span><span class="">GBP</span></button></div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5"><span
+              class="material-symbols-outlined text-[15px] text-outline">info</span><span class="">Default: Indian Rupee
+              (₹). You can change this anytime later in Settings.</span></p>
+        </div>
+        <div
+          class="flex items-start gap-2.5 p-3 rounded-[16px] bg-surface-container/70 border border-outline-variant/30 mt-2 dark:bg-slate-800/50 dark:border-slate-700">
+          <span class="material-symbols-outlined text-primary-container text-[18px] mt-0.5"
+            style="font-variation-settings: &quot;FILL&quot; 1;">lock</span>
+          <p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
+            Your financial data is encrypted with 256-bit AES protection and stored locally on your device.
+          </p>
+        </div>
+      </form>
+    </div>
+    <!-- Bottom Action Bar & Navigation Submission -->
+    <div class="w-full pt-4 mt-4 flex flex-col items-center gap-3">
+      <!-- Main Primary CTA Button -->
+      <button
+        class="w-full h-12 rounded-[14px] bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-[0_8px_24px_-4px_rgba(42,91,255,0.35)] active:scale-98 hover:shadow-[0_12px_28px_-4px_rgba(42,91,255,0.45)] transition-all duration-200"
+        id="continueBtn" type="button">
+        <span class="">Continue to Dashboard</span>
+        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+      </button>
+      <!-- Skip Setup Link -->
+      <a href="dashboard.html" class="font-label-md text-label-md text-outline hover:text-on-surface dark:hover:text-white transition-colors duration-150 py-1 cursor-pointer">
+        I'll configure this later
+      </a>
+    </div>
+  </main>
+  <!-- Interactive Logic for Dark Mode & Chips -->
+  <script>
+    // Theme toggle interaction
+    const themeBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const htmlEl = document.documentElement;
+
+    function syncTheme() {
+      const isDark = htmlEl.classList.contains('dark');
+      themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+    if (localStorage.getItem('leaksee_theme') === 'dark') {
+      htmlEl.classList.add('dark');
+    }
+    syncTheme();
+
+    themeBtn.addEventListener('click', () => {
+      htmlEl.classList.toggle('dark');
+      const isDark = htmlEl.classList.contains('dark');
+      localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+      syncTheme();
+    });
+
+    // Interactive Profession Selector Chips
+    const chips = document.querySelectorAll('.profession-chip');
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => {
+          c.className = 'profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200';
+          const check = c.querySelector('.material-symbols-outlined:last-child');
+          if (check && check.textContent === 'check') {
+            check.remove();
+          }
+        });
+
+        chip.className = 'profession-chip px-3.5 py-2 rounded-full font-label-md text-label-md flex items-center gap-1.5 bg-on-surface text-surface-container-lowest shadow-sm transition-all duration-150 active:scale-95';
+        const newCheck = document.createElement('span');
+        newCheck.className = 'material-symbols-outlined text-[14px]';
+        newCheck.textContent = 'check';
+        chip.appendChild(newCheck);
+      });
+    });
+
+    // Interactive Currency Chips
+    const currChips = document.querySelectorAll('.currency-chip');
+    currChips.forEach(cChip => {
+      cChip.addEventListener('click', () => {
+        currChips.forEach(c => {
+          c.className = 'currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-surface-container-lowest text-on-surface border border-outline-variant/60 shadow-sm hover:border-outline transition-all duration-150 active:scale-95 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-200';
+          const chk = c.querySelector('.material-symbols-outlined');
+          if (chk && chk.textContent === 'check') chk.remove();
+        });
+        cChip.className = 'currency-chip px-2.5 py-2 rounded-[14px] font-label-md text-label-md flex items-center justify-center gap-1 bg-on-surface text-surface-container-lowest shadow-sm transition-all duration-150 active:scale-95';
+        const chk = document.createElement('span');
+        chk.className = 'material-symbols-outlined text-[14px]';
+        chk.textContent = 'check';
+        cChip.appendChild(chk);
+      });
+    });
+
+    // Continue CTA interaction -> redirect to dashboard
+    document.getElementById('continueBtn').addEventListener('click', () => {
+      const btn = document.getElementById('continueBtn');
+      const name = document.getElementById('fullName').value.trim();
+      if (!name) {
+        alert('Please enter your full name');
+        return;
+      }
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span> Setting up your ledger...';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.innerHTML = '<span>Welcome aboard!</span> <span class="material-symbols-outlined text-[18px]">done_all</span>';
+        btn.classList.remove('bg-primary-container');
+        btn.classList.add('bg-emerald-600');
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 600);
+      }, 700);
+    });
+  </script>
+</body>
+
+</html>

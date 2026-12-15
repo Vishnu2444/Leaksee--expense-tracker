@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Leaksee AI Concierge</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e2e7fd",
+            "on-surface-variant": "#434656",
+            "tertiary": "#a41f00",
+            "secondary-fixed-dim": "#d2bbff",
+            "surface-container": "#eaedff",
+            "surface-container-highest": "#dde2f7",
+            "on-tertiary-container": "#ffebe7",
+            "on-primary-fixed-variant": "#0036bb",
+            "secondary": "#712ae2",
+            "outline-variant": "#c4c5d9",
+            "surface-dim": "#d4d9ef",
+            "error-container": "#ffdad6",
+            "surface-bright": "#faf8ff",
+            "tertiary-fixed": "#ffdad2",
+            "secondary-container": "#8a4cfc",
+            "inverse-surface": "#2a3040",
+            "on-secondary-fixed": "#25005a",
+            "background": "#f8f9fc",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "surface": "#ffffff",
+            "on-surface": "#151b2b",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#ca3513",
+            "outline": "#747688",
+            "on-primary": "#ffffff"
+          }
+        }
+      }
+    }
+</script>
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+  if (localStorage.getItem('leaksee_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-[#f8f9fc] dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen selection:bg-indigo-600 selection:text-white transition-colors duration-200">
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-5 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-indigo-600 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 left-1/2 -translate-x-1/2">
+  <span class="material-symbols-outlined text-[18px]">check_circle</span>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<!-- Mobile Frame Container -->
+<div class="max-w-md mx-auto min-h-screen flex flex-col bg-[#f8f9fc] dark:bg-slate-900 relative pb-40">
+
+<!-- Header Section -->
+<header class="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors duration-200">
+  <div class="flex items-center gap-3">
+    <a href="dashboard.html" aria-label="Go Back" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all">
+      <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+    </a>
+    <div>
+      <div class="flex items-center gap-1.5">
+        <h1 class="text-base font-bold text-slate-900 dark:text-white font-['Plus_Jakarta_Sans',sans-serif]">Leaksee AI Concierge</h1>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800">GEMINI 2.5</span>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Intelligent Financial Assistant
+      </p>
+    </div>
+  </div>
+  <div class="flex items-center gap-1">
+    <button aria-label="Toggle Theme" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all" id="themeToggleBtn">
+      <span class="material-symbols-outlined text-[20px]" id="themeIcon">dark_mode</span>
+    </button>
+    <a href="notifications.html" aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all relative">
+      <span class="material-symbols-outlined text-[20px]">notifications</span>
+      <span class="w-2 h-2 rounded-full bg-indigo-600 absolute top-2 right-2 ring-2 ring-white dark:ring-slate-900"></span>
+    </a>
+  </div>
+</header>
+
+<!-- Main Scrollable Feed Canvas -->
+<main class="flex-1 px-4 py-4 flex flex-col gap-6 overflow-y-auto no-scrollbar" id="chatStream">
+
+  <!-- AI Greeting & Financial Pulse Card -->
+  <section class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl p-5 text-white shadow-lg shadow-indigo-600/20 relative overflow-hidden">
+    <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+    <div class="relative z-10 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-indigo-100 tracking-wide uppercase flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">auto_awesome</span> Financial Pulse
+        </span>
+        <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-medium backdrop-blur-sm">Monthly Cycle</span>
+      </div>
+      <div>
+        <h2 class="font-['Plus_Jakarta_Sans',sans-serif] text-xl font-bold tracking-tight">Good morning, Vishnu!</h2>
+        <p class="text-xs text-indigo-100 mt-1 leading-relaxed">
+          You have <strong class="text-white font-semibold">₹17,550</strong> surplus remaining for this month. 
+          Discretionary spending is trending <span class="text-emerald-300 font-semibold">12% lower</span> than your 3-month average.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-400/30">
+        <div class="bg-white/10 rounded-xl p-2 flex flex-col">
+          <span class="text-[10px] text-indigo-200 font-medium uppercase">Budget Health</span>
+          <span class="font-['Plus_Jakarta_Sans',sans-serif] text-lg font-bold text-white">88% Safe</span>
+          <span class="text-xs text-emerald-300 font-medium">On track</span>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2 flex flex-col">
+          <span class="text-[10px] text-indigo-200 font-medium uppercase">Daily Burn</span>
+          <span class="font-['Plus_Jakarta_Sans',sans-serif] text-lg font-bold text-white">₹1,080</span>
+          <span class="text-xs text-indigo-200 font-medium">Cap: ₹1,500/day</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section "Proactive Insights" -->
+  <section class="flex flex-col gap-2.5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-indigo-600 text-[19px]">psychology</span>
+        <h3 class="font-['Plus_Jakarta_Sans',sans-serif] text-base font-bold text-slate-900 dark:text-white">Proactive Insights</h3>
+      </div>
+      <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">3 New Alerts</span>
+    </div>
+
+    <!-- Snap Carousel Container -->
+    <div class="flex gap-3 overflow-x-auto no-scrollbar py-1 -mx-4 px-4 snap-x snap-mandatory">
+      
+      <!-- Card 1: Uber Spikes -->
+      <article id="insight-uber" class="min-w-[275px] max-w-[285px] snap-center rounded-2xl bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between transition-all duration-300">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-800 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[12px]">trending_up</span> Smart Anomaly
+            </span>
+            <span class="text-xs text-slate-400">2h ago</span>
+          </div>
+          <h4 class="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">Uber spends spiked 28%</h4>
+          <p class="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-normal">
+            ₹1,450 this week vs ₹1,130 avg. Want to set a weekly cab budget cap?
+          </p>
+        </div>
+        <div class="mt-3.5 flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+          <button id="btn-cap" onclick="handleSetCap()" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors active:scale-95 text-center">
+            Set Cap ₹1,200
+          </button>
+          <button onclick="dismissInsight('insight-uber')" class="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 text-xs font-medium transition-colors active:scale-95">
+            Dismiss
+          </button>
+        </div>
+      </article>
+
+      <!-- Card 2: Deduction Discovery -->
+      <article id="insight-tax" class="min-w-[275px] max-w-[285px] snap-center rounded-2xl bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between transition-all duration-300">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[12px]">receipt</span> Tax Advantage
+            </span>
+            <span class="text-xs text-slate-400">5h ago</span>
+          </div>
+          <h4 class="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">Deduction Discovery</h4>
+          <p class="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-normal">
+            3 gadget &amp; cloud purchases qualify for deduction.
+          </p>
+        </div>
+        <div class="mt-3.5 flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+          <button id="btn-autotrack" onclick="handleAutoTrack()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 text-center">
+            Auto-Track
+          </button>
+          <button onclick="showToast('Inspecting: 3 hardware purchases auto-tagged under Section 80C/Depreciation.')" class="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 text-xs font-medium transition-colors">
+            Inspect
+          </button>
+        </div>
+      </article>
+
+      <!-- Card 3: Salary Allocation -->
+      <article id="insight-salary" class="min-w-[275px] max-w-[285px] snap-center rounded-2xl bg-white dark:bg-slate-800 p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between transition-all duration-300">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[12px]">savings</span> Plan Ahead
+            </span>
+            <span class="text-xs text-slate-400">Yesterday</span>
+          </div>
+          <h4 class="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">Salary Expected Next Month</h4>
+          <p class="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-normal">
+            ₹50,000 inflow planned. Suggested split: 50% Needs, 30% Savings, 20% Wants.
+          </p>
+        </div>
+        <div class="mt-3.5 flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+          <button onclick="handleReviewSplit()" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 text-center">
+            Review Split
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Section "Conversation History" -->
+  <section class="flex flex-col gap-3" id="messagesContainer">
+    <div class="flex items-center justify-between">
+      <h3 class="font-['Plus_Jakarta_Sans',sans-serif] text-base font-bold text-slate-900 dark:text-white">Recent Query</h3>
+      <span class="text-xs text-slate-400 flex items-center gap-1 font-medium">
+        <span class="material-symbols-outlined text-[14px]">lock</span> Encrypted Vault
+      </span>
+    </div>
+
+    <!-- User Chat Bubble -->
+    <div class="flex justify-end">
+      <div class="max-w-[84%] bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 text-indigo-950 dark:text-indigo-200 font-medium p-3.5 rounded-2xl rounded-tr-none text-sm shadow-xs">
+        <p class="leading-normal">How much did I spend on dining out this month?</p>
+        <div class="text-right mt-1">
+          <span class="text-[10px] text-indigo-400 font-semibold">10:42 AM</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaksee AI Structured Response Card -->
+    <div class="flex gap-2.5 items-start">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs mt-0.5">
+        <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+      </div>
+      <div class="flex-1 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-2xl rounded-tl-none p-4 shadow-xs flex flex-col gap-3">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Food &amp; Dining Analysis</span>
+            <span class="text-[10px] text-slate-400">Just now</span>
+          </div>
+          <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+            You've spent a total of <strong class="text-slate-900 dark:text-white font-bold">₹4,850</strong> across 14 transactions this month. This accounts for <strong class="text-slate-900 dark:text-white font-semibold">15%</strong> of your total outflow.
+          </p>
+        </div>
+
+        <!-- Metric Card -->
+        <div class="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-2.5 flex flex-col gap-1.5 border border-slate-100 dark:border-slate-700">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-semibold text-slate-700 dark:text-slate-300">Dining Budget Cap</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400">65% Exhausted</span>
+          </div>
+          <div class="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2 overflow-hidden flex">
+            <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full" style="width: 65%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span>₹4,850 used</span>
+            <span>Monthly Cap: ₹7,500</span>
+          </div>
+        </div>
+
+        <!-- Follow-up Action Button -->
+        <div class="flex items-center gap-2 pt-0.5">
+          <a href="expenses.html" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 hover:underline active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[16px]">receipt_long</span> Show full itemized list
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recommended Inquiries Chips -->
+  <section class="flex flex-col gap-2 mt-1">
+    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Recommended Inquiries</span>
+    <div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+      <button onclick="askPrompt('Forecast my month-end savings balance')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 active:scale-95 transition-all">
+        <span>💰</span> Forecast month-end savings
+      </button>
+      <button onclick="askPrompt('Find all recurring active subscriptions')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 active:scale-95 transition-all">
+        <span>⚡</span> Find recurring subs
+      </button>
+      <button onclick="askPrompt('Compare my spending with software engineer peer benchmarks')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 active:scale-95 transition-all">
+        <span>📊</span> Tech peer benchmarks
+      </button>
+      <button onclick="askPrompt('Scan recent bills and detect tax deductions')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 active:scale-95 transition-all">
+        <span>🧾</span> Scan bill or receipt
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Chat Input Bar -->
+<div class="fixed bottom-[74px] left-0 right-0 max-w-md mx-auto px-4 z-40 pointer-events-none">
+  <div class="pointer-events-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-4 py-2 shadow-lg flex items-center gap-2">
+    <button aria-label="Attach File" onclick="showToast('Document scanner opened.')" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95">
+      <span class="material-symbols-outlined text-[20px]">attach_file</span>
+    </button>
+    <input class="flex-1 bg-transparent border-none text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-0 p-1" id="aiInput" placeholder="Ask Leaksee AI or log an expense..." type="text"/>
+    <button aria-label="Voice Query" onclick="showToast('Listening... Speak your expense or query.')" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors active:scale-95">
+      <span class="material-symbols-outlined text-[20px]">mic</span>
+    </button>
+    <button aria-label="Send Query" class="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-sm active:scale-90 transition-transform duration-150 shrink-0" id="sendBtn">
+      <span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+    </button>
+  </div>
+</div>
+
+<!-- Docked Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex items-center justify-around px-2 pt-2 pb-safe border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md max-w-md mx-auto right-0 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+  <!-- Home -->
+  <a class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 p-1 hover:text-slate-900 dark:hover:text-white transition-colors active:scale-90" href="dashboard.html">
+    <span class="material-symbols-outlined text-[22px]">home</span>
+    <span class="text-[11px] mt-0.5 font-medium">Home</span>
+  </a>
+  <!-- History -->
+  <a class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 p-1 hover:text-slate-900 dark:hover:text-white transition-colors active:scale-90" href="expenses.html">
+    <span class="material-symbols-outlined text-[22px]">receipt_long</span>
+    <span class="text-[11px] mt-0.5 font-medium">History</span>
+  </a>
+  <!-- AI Log (ACTIVE) -->
+  <a class="flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold p-1 active:scale-90 transition-transform duration-200 relative -top-3" href="assistant.html">
+    <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 shadow-md ring-4 ring-white dark:ring-slate-900 flex items-center justify-center text-white">
+      <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+    </div>
+    <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold mt-1">AI Log</span>
+    <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-0.5"></span>
+  </a>
+  <!-- Analytics -->
+  <a class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 p-1 hover:text-slate-900 dark:hover:text-white transition-colors active:scale-90" href="analytics_gain_loss.html">
+    <span class="material-symbols-outlined text-[22px]">bar_chart</span>
+    <span class="text-[11px] mt-0.5 font-medium">Analytics</span>
+  </a>
+  <!-- Settings -->
+  <a class="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 p-1 hover:text-slate-900 dark:hover:text-white transition-colors active:scale-90" href="settings.html">
+    <span class="material-symbols-outlined text-[22px]">settings</span>
+    <span class="text-[11px] mt-0.5 font-medium">Settings</span>
+  </a>
+</nav>
+
+</div>
+
+<script>
+// 1. Theme Management
+const themeBtn = document.getElementById('themeToggleBtn');
+const themeIcon = document.getElementById('themeIcon');
+function updateTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+}
+updateTheme();
+themeBtn.addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  const isDark = document.documentElement.classList.contains('dark');
+  localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+  updateTheme();
+});
+
+// Toast Helper
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  toastMsg.textContent = msg;
+  toast.classList.remove('-translate-y-16', 'opacity-0');
+  toast.classList.add('translate-y-0', 'opacity-100');
+  setTimeout(() => {
+    toast.classList.remove('translate-y-0', 'opacity-100');
+    toast.classList.add('-translate-y-16', 'opacity-0');
+  }, 2400);
+}
+
+// Proactive Insight Actions
+function handleSetCap() {
+  const btn = document.getElementById('btn-cap');
+  btn.textContent = 'Cap Set (₹1,200) ✓';
+  btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+  btn.classList.add('bg-emerald-600', 'hover:bg-emerald-600');
+  showToast('Weekly Uber budget cap set to ₹1,200.');
+}
+
+function handleAutoTrack() {
+  const btn = document.getElementById('btn-autotrack');
+  btn.textContent = 'Auto-Tracking ✓';
+  btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+  btn.classList.add('bg-indigo-600', 'hover:bg-indigo-600');
+  showToast('Tax deduction tracker enabled for hardware and cloud tools.');
+}
+
+function handleReviewSplit() {
+  showToast('Salary split: 50% Needs (₹25,000), 30% Savings (₹15,000), 20% Wants (₹10,000).');
+}
+
+function dismissInsight(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.style.opacity = '0';
+    el.style.transform = 'scale(0.8)';
+    setTimeout(() => el.remove(), 250);
+  }
+}
+
+// Real-time Chat Simulation
+const sendBtn = document.getElementById('sendBtn');
+const aiInput = document.getElementById('aiInput');
+const messagesContainer = document.getElementById('messagesContainer');
+
+function askPrompt(promptText) {
+  aiInput.value = promptText;
+  handleSend();
+}
+
+function handleSend() {
+  const text = aiInput.value.trim();
+  if (!text) return;
+
+  // Append user bubble
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const userBubble = document.createElement('div');
+  userBubble.className = 'flex justify-end';
+  userBubble.innerHTML = `
+    <div class="max-w-[84%] bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 text-indigo-950 dark:text-indigo-200 font-medium p-3.5 rounded-2xl rounded-tr-none text-sm shadow-xs animate-in fade-in slide-in-from-bottom-2">
+      <p class="leading-normal">${text}</p>
+      <div class="text-right mt-1">
+        <span class="text-[10px] text-indigo-400 font-semibold">${timeStr}</span>
+      </div>
+    </div>
+  `;
+  messagesContainer.appendChild(userBubble);
+  aiInput.value = '';
+
+  // Simulate AI Thinking & Response
+  const thinkingBubble = document.createElement('div');
+  thinkingBubble.className = 'flex gap-2.5 items-center text-xs text-indigo-600 dark:text-indigo-400 font-medium py-1';
+  thinkingBubble.innerHTML = `
+    <span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span> Leaksee AI analyzing ledger...
+  `;
+  messagesContainer.appendChild(thinkingBubble);
+
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+  setTimeout(() => {
+    thinkingBubble.remove();
+    let replyTitle = "Leaksee Financial Analysis";
+    let replyBody = `Based on your recent transactions, your net surplus trajectory is healthy (+35.1%). You have kept discretionary spending below your planned threshold.`;
+
+    if (text.toLowerCase().includes('forecast') || text.toLowerCase().includes('saving')) {
+      replyTitle = "Month-End Savings Forecast";
+      replyBody = "At your current expenditure rate of ₹1,080/day, you will save approximately **₹17,550** (35.1% of total income) by the end of this month.";
+    } else if (text.toLowerCase().includes('sub') || text.toLowerCase().includes('recurring')) {
+      replyTitle = "Active Subscriptions Audit";
+      replyBody = "You have 3 recurring subscriptions active: Cloud Server (₹1,200/mo), Spotify (₹119/mo), and GitHub Copilot (₹820/mo). Total monthly recurring commitment: **₹2,139**.";
+    } else if (text.toLowerCase().includes('peer') || text.toLowerCase().includes('benchmark')) {
+      replyTitle = "Peer Group Benchmark";
+      replyBody = "Comparing your ledger to other Software Engineers in Bengaluru: You allocate 5% less to Dining Out and 8% more to Savings & Tech Tools. Excellent financial discipline!";
+    }
+
+    const aiCard = document.createElement('div');
+    aiCard.className = 'flex gap-2.5 items-start animate-in fade-in slide-in-from-bottom-2';
+    aiCard.innerHTML = `
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs mt-0.5">
+        <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+      </div>
+      <div class="flex-1 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-2xl rounded-tl-none p-4 shadow-xs flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${replyTitle}</span>
+          <span class="text-[10px] text-slate-400">Just now</span>
+        </div>
+        <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${replyBody}</p>
+      </div>
+    `;
+    messagesContainer.appendChild(aiCard);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }, 750);
+}
+
+sendBtn.addEventListener('click', handleSend);
+aiInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleSend();
+});
+</script>
+</body>
+</html>

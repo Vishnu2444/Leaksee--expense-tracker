@@ -37,9 +37,13 @@ LOG_LEVEL: str = os.getenv("LEAKSEE_LOG_LEVEL") or os.getenv("SPENDORA_LOG_LEVEL
 # AI API keys — loaded from environment, NEVER hard-coded.
 GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
 
-# Supabase Cloud Auth & Storage Hosting (optional; configurable in .env or Settings)
+# Supabase Cloud Auth & Storage Hosting (optional; configurable in .env)
 SUPABASE_URL: str = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
 SUPABASE_ANON_KEY: str = (os.getenv("SUPABASE_ANON_KEY") or "").strip()
+
+# Direct Google Sign-In & Per-User Google Drive OAuth Credentials (free Google Cloud Console)
+GOOGLE_OAUTH_CLIENT_ID: str = (os.getenv("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET: str = (os.getenv("GOOGLE_OAUTH_CLIENT_SECRET") or "").strip()
 
 # OTA Update Source (GitHub Releases)
 GITHUB_REPO: str = os.getenv("LEAKSEE_GITHUB_REPO", "Vishnu2444/Leaksee--expense-tracker").strip()

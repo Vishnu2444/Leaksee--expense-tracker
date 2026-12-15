@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+
+<html class="" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SPENDORA - Notifications &amp; Activity Center</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#00a572",
+            "primary-container": "#8083ff",
+            "on-secondary-fixed": "#002113",
+            "on-secondary-fixed-variant": "#005236",
+            "on-tertiary": "#67001b",
+            "surface-dim": "#0f131d",
+            "on-secondary-container": "#00311f",
+            "surface-bright": "#353944",
+            "primary": "#c0c1ff",
+            "error-container": "#93000a",
+            "surface-container-low": "#171b26",
+            "primary-fixed": "#e1e0ff",
+            "on-tertiary-fixed-variant": "#92002a",
+            "outline-variant": "#464554",
+            "inverse-primary": "#494bd6",
+            "on-surface-variant": "#c7c4d7",
+            "primary-fixed-dim": "#c0c1ff",
+            "tertiary": "#ffb2b7",
+            "on-tertiary-container": "#5b0017",
+            "on-secondary": "#003824",
+            "tertiary-container": "#ff516a",
+            "on-primary-container": "#0d0096",
+            "on-background": "#dfe2f1",
+            "inverse-on-surface": "#2c303b",
+            "on-error-container": "#ffdad6",
+            "surface-container-highest": "#313540",
+            "surface-container-high": "#262a35",
+            "on-primary-fixed": "#07006c",
+            "secondary": "#4edea3",
+            "error": "#ffb4ab",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "on-surface": "#dfe2f1",
+            "on-error": "#690005",
+            "surface-tint": "#c0c1ff",
+            "on-primary": "#1000a9",
+            "surface-container": "#1c1f2a",
+            "tertiary-fixed": "#ffdadb",
+            "outline": "#908fa0",
+            "secondary-fixed": "#6ffbbe",
+            "on-tertiary-fixed": "#40000d",
+            "background": "#0f131d",
+            "surface-container-lowest": "#0a0e18",
+            "surface-variant": "#313540",
+            "inverse-surface": "#dfe2f1",
+            "secondary-fixed-dim": "#4edea3",
+            "surface": "#0f131d",
+            "tertiary-fixed-dim": "#ffb2b7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "currency-display": ["Plus Jakarta Sans"],
+            "currency-stat": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "currency-display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "currency-stat": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Hide scrollbar for seamless pill tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen selection:bg-primary selection:text-on-primary-container">
+<!-- Mobile Frame Container -->
+<div class="max-w-md mx-auto min-h-screen flex flex-col bg-background relative pb-32">
+<!-- Top Navigation Header -->
+<header class="sticky top-0 z-40 flex items-center justify-between px-4 py-3.5 bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/20 transition-colors duration-200">
+<div class="flex items-center gap-3">
+<button aria-label="Go Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back_ios_new</span>
+</button>
+<div class="flex items-center gap-2">
+<h1 class="font-headline-sm text-[20px] font-bold text-on-surface">Notifications</h1>
+<span class="px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-primary-container text-on-primary-container font-semibold tracking-wide shadow-sm" id="unread-pill">3 New</span>
+</div>
+</div>
+<!-- Right Action Controls -->
+<div class="flex items-center gap-1">
+<button aria-label="Mark all read" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all" id="mark-all-read-btn" title="Mark all read" type="button">
+<span class="material-symbols-outlined text-[20px]">done_all</span>
+</button>
+<!-- Instant Theme Switcher -->
+<button aria-label="Toggle Theme" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container active:scale-95 transition-all" id="theme-toggle-btn" title="Toggle Theme" type="button">
+<span class="material-symbols-outlined text-[20px]" id="theme-icon">dark_mode</span>
+</button>
+</div>
+</header>
+<!-- Sub-header: Filter Tabs -->
+<section class="px-4 pt-3 pb-3 overflow-hidden">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" id="filter-tabs">
+<button class="filter-tab active-tab px-3.5 py-1.5 rounded-full text-label-md font-label-md font-semibold bg-primary text-on-primary shadow-sm transition-all whitespace-nowrap active:scale-95" data-filter="all">
+          All (12)
+        </button>
+<button class="filter-tab px-3.5 py-1.5 rounded-full text-label-md font-label-md font-medium text-on-surface-variant bg-surface-container-lowest hover:bg-surface-container-low hover:text-on-surface border border-outline-variant/30 transition-all whitespace-nowrap active:scale-95" data-filter="ai">
+          AI Alerts (3)
+        </button>
+<button class="filter-tab px-3.5 py-1.5 rounded-full text-label-md font-label-md font-medium text-on-surface-variant bg-surface-container-lowest hover:bg-surface-container-low hover:text-on-surface border border-outline-variant/30 transition-all whitespace-nowrap active:scale-95" data-filter="transactions">
+          Transactions (6)
+        </button>
+<button class="filter-tab px-3.5 py-1.5 rounded-full text-label-md font-label-md font-medium text-on-surface-variant bg-surface-container-lowest hover:bg-surface-container-low hover:text-on-surface border border-outline-variant/30 transition-all whitespace-nowrap active:scale-95" data-filter="system">
+          Budget &amp; System (3)
+        </button>
+</div>
+</section>
+<!-- Main Content Stream -->
+<main class="flex-1 px-4 space-y-6">
+<!-- SECTION: TODAY -->
+<section class="space-y-3">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-label-md text-label-md uppercase tracking-wider text-outline font-bold">Today</h2>
+<span class="font-label-sm text-label-sm text-primary font-semibold">3 Unread</span>
+</div>
+<!-- Notification 1: AI Alert (High Priority) -->
+<article class="notification-item rounded-xl p-4 bg-surface-container-lowest border border-primary/30 relative overflow-hidden transition-all duration-200 hover:border-primary/60 shadow-sm" data-type="ai">
+<div class="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start gap-3.5">
+<!-- Icon Badge -->
+<div class="w-10 h-10 rounded-xl bg-primary-fixed border border-primary/40 flex items-center justify-center flex-shrink-0 text-primary">
+<span class="material-symbols-outlined text-[22px] material-symbols-filled">auto_awesome</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-headline-sm text-[15px] leading-tight font-bold text-on-surface">AI Budget Warning: Food &amp; Dining</h3>
+<!-- Unread Glowing Dot -->
+<span class="unread-dot w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1 shadow-sm"></span>
+</div>
+<p class="mt-1.5 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                You have reached 84% of your monthly dining budget (<span class="text-on-surface font-semibold">₹8,450 spent</span>). At this rate, budget exhausts in 4 days.
+              </p>
+<div class="mt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline">10 mins ago</span>
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded-lg text-label-sm font-label-sm font-semibold bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 active:scale-95 transition-all" type="button">
+                    Adjust Limit
+                  </button>
+<button class="px-2.5 py-1 rounded-lg text-label-sm font-label-sm font-semibold bg-primary text-on-primary active:scale-95 transition-all shadow-sm" type="button">
+                    View Expenses
+                  </button>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Notification 2: Transaction Confirmation -->
+<article class="notification-item rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/20 hover:border-outline-variant/50 transition-all duration-200 shadow-sm" data-type="transactions">
+<div class="flex items-start gap-3.5">
+<!-- Icon Badge -->
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed border border-tertiary/20 flex items-center justify-center flex-shrink-0 text-tertiary">
+<span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-headline-sm text-[15px] leading-tight font-semibold text-on-surface">Automatic UPI Detection: ₹550</h3>
+<span class="unread-dot w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1 shadow-sm"></span>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Payment to Nature's Basket auto-categorized under <span class="text-on-surface font-medium">'Groceries'</span> at 8:00 AM.
+              </p>
+<div class="mt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline">1 hour ago</span>
+<button class="px-2.5 py-1 rounded-lg text-label-sm font-label-sm font-medium bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 active:scale-95 transition-all" type="button">
+                  Change Category
+                </button>
+</div>
+</div>
+</div>
+</article>
+<!-- Notification 3: Peer Insight -->
+<article class="notification-item rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/20 hover:border-outline-variant/50 transition-all duration-200 shadow-sm" data-type="ai">
+<div class="flex items-start gap-3.5">
+<!-- Icon Badge -->
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed border border-secondary/40 flex items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[20px]">insights</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-headline-sm text-[15px] leading-tight font-semibold text-on-surface">Spendora Peer Insight</h3>
+<span class="unread-dot w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1 shadow-sm"></span>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Your tech software spend is <span class="text-secondary font-semibold">18% lower</span> than Bengaluru Software Engineers this month.
+              </p>
+<div class="mt-2.5">
+<span class="font-label-sm text-label-sm text-outline">3 hours ago</span>
+</div>
+</div>
+</div>
+</article>
+</section>
+<!-- SECTION: YESTERDAY -->
+<section class="space-y-3">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-label-md text-label-md uppercase tracking-wider text-outline font-bold">Yesterday</h2>
+</div>
+<!-- Notification 4: Salary Inflow -->
+<article class="notification-item rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/20 opacity-95 transition-all duration-200 hover:opacity-100 shadow-sm" data-type="transactions">
+<div class="flex items-start gap-3.5">
+<!-- Icon Badge -->
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed border border-secondary/30 flex items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-headline-sm text-[15px] leading-tight font-semibold text-on-surface">Salary Credited: +₹50,000</h3>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                HDFC Bank Account *******1965. Auto-reconciled with monthly plan.
+              </p>
+<div class="mt-2.5 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline">Yesterday, 9:00 AM</span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-secondary font-semibold">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> Reconciled
+                </span>
+</div>
+</div>
+</div>
+</article>
+<!-- Notification 5: Bill Reminder -->
+<article class="notification-item rounded-xl p-4 bg-surface-container-lowest border border-outline-variant/20 opacity-95 transition-all duration-200 hover:opacity-100 shadow-sm" data-type="system">
+<div class="flex items-start gap-3.5">
+<!-- Icon Badge -->
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed border border-tertiary/20 flex items-center justify-center flex-shrink-0 text-tertiary">
+<span class="material-symbols-outlined text-[20px]">calendar_clock</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-2">
+<h3 class="font-headline-sm text-[15px] leading-tight font-semibold text-on-surface">Upcoming Bill: AWS &amp; GitHub Subscriptions</h3>
+</div>
+<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+<span class="text-on-surface font-semibold">₹4,500</span> due on 1st of next month. Funds allocated in software reserve.
+              </p>
+<div class="mt-2.5">
+<span class="font-label-sm text-label-sm text-outline">Yesterday, 2:15 PM</span>
+</div>
+</div>
+</div>
+</article>
+</section>
+<!-- Preferences Link Card -->
+<section class="pt-2">
+<a class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/20 shadow-sm group transition-all" href="#preferences">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-on-surface font-medium transition-colors">
+              Manage notification preferences &amp; AI push alerts
+            </span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline group-hover:text-on-surface transition-colors">chevron_right</span>
+</a>
+</section>
+</main>
+<!-- Bottom Navigation Bar (Docked Kinetic Horizon Architecture) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex items-center justify-around px-2 pt-2 pb-safe bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/20 shadow-sm">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90" href="#home">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="font-label-sm text-label-sm mt-0.5">Home</span>
+</a>
+<!-- History -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90" href="#history">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+<span class="font-label-sm text-label-sm mt-0.5">History</span>
+</a>
+<!-- Prominent Center AI Sparkle Floating Button -->
+<div class="flex flex-col items-center justify-center -mt-6">
+<button aria-label="AI Log Assistant" class="w-12 h-12 rounded-full bg-gradient-to-tr from-inverse-primary to-primary-container text-on-primary flex items-center justify-center shadow-lg shadow-primary-container/30 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[26px] material-symbols-filled">auto_awesome</span>
+</button>
+<span class="font-label-sm text-label-sm mt-1 text-primary font-semibold">AI Log</span>
+</div>
+<!-- Analytics -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90" href="#analytics">
+<span class="material-symbols-outlined text-[22px]">insert_chart</span>
+<span class="font-label-sm text-label-sm mt-0.5">Analytics</span>
+</a>
+<!-- Settings -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90" href="#settings">
+<span class="material-symbols-outlined text-[22px]">settings</span>
+<span class="font-label-sm text-label-sm mt-0.5">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Interactive JavaScript -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Theme Toggle Logic
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const themeIcon = document.getElementById('theme-icon');
+      const htmlEl = document.documentElement;
+
+      themeBtn.addEventListener('click', () => {
+        if (htmlEl.classList.contains('dark')) {
+          htmlEl.classList.remove('dark');
+          themeIcon.textContent = 'light_mode';
+          localStorage.setItem('spendora_theme', 'light');
+        } else {
+          htmlEl.classList.add('dark');
+          themeIcon.textContent = 'dark_mode';
+          localStorage.setItem('spendora_theme', 'dark');
+        }
+      });
+
+      // 2. Mark All Read Action
+      const markAllBtn = document.getElementById('mark-all-read-btn');
+      const unreadDots = document.querySelectorAll('.unread-dot');
+      const unreadPill = document.getElementById('unread-pill');
+
+      markAllBtn.addEventListener('click', () => {
+        unreadDots.forEach(dot => {
+          dot.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          dot.style.opacity = '0';
+          dot.style.transform = 'scale(0.5)';
+          setTimeout(() => dot.remove(), 300);
+        });
+        if (unreadPill) {
+          unreadPill.textContent = '0 New';
+          unreadPill.classList.remove('bg-primary-container', 'text-on-primary-container');
+          unreadPill.classList.add('bg-surface-container', 'text-outline');
+        }
+      });
+
+      // 3. Category Filter Tabs
+      const filterTabs = document.querySelectorAll('.filter-tab');
+      const notificationItems = document.querySelectorAll('.notification-item');
+
+      filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          filterTabs.forEach(t => {
+            t.classList.remove('bg-primary', 'text-on-primary', 'active-tab');
+            t.classList.add('text-on-surface-variant', 'bg-surface-container-low');
+          });
+
+          tab.classList.remove('text-on-surface-variant', 'bg-surface-container-low');
+          tab.classList.add('bg-primary', 'text-on-primary', 'active-tab');
+
+          const category = tab.getAttribute('data-filter');
+          notificationItems.forEach(item => {
+            if (category === 'all' || item.getAttribute('data-type') === category) {
+              item.style.display = 'block';
+            } else {
+              item.style.display = 'none';
+            }
+          });
+        });
+      });
+    });
+  </script>
+</body></html>

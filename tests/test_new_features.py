@@ -332,7 +332,9 @@ def test_theme_manager_transition_runner_and_settings_links(feature_db):
     def _walk(c):
         if isinstance(c, ft.Text) and c.value:
             texts.append(c.value)
-        if hasattr(c, "content") and c.content:
+        if hasattr(c, "content") and isinstance(c.content, str):
+            texts.append(c.content)
+        elif hasattr(c, "content") and c.content:
             _walk(c.content)
         if hasattr(c, "controls") and c.controls:
             for ch in c.controls:
@@ -396,7 +398,7 @@ def test_supabase_google_oauth_pkce_and_dialog(feature_db):
     assert res2["email"] == "implicit@gmail.com"
 
     # 4. Dialog renders "Continue with Google" when signed out and handles deep-link routes
-    supa.logout(user.id)
+    supa.logout(prof.get_current_user().id)
     assert is_oauth_callback_route("/auth-callback?code=abc") is True
     assert is_oauth_callback_route("/home") is False
 
@@ -409,7 +411,9 @@ def test_supabase_google_oauth_pkce_and_dialog(feature_db):
     def _walk(c):
         if isinstance(c, ft.Text) and c.value:
             texts.append(c.value)
-        if hasattr(c, "content") and c.content:
+        if hasattr(c, "content") and isinstance(c.content, str):
+            texts.append(c.content)
+        elif hasattr(c, "content") and c.content:
             _walk(c.content)
         if hasattr(c, "controls") and c.controls:
             for ch in c.controls:
@@ -417,8 +421,318 @@ def test_supabase_google_oauth_pkce_and_dialog(feature_db):
 
     _walk(fake_page.overlay[0].content)
     assert "Continue with Google" in texts
+    # Supabase Cloud Config must never be shown to end users
+    assert "Supabase Cloud Config" not in texts
+    assert "Save Cloud Config" not in texts
+    assert "LEAKSEE ACCOUNTS" in texts
+    assert "+ Add Account" in texts
 
-    # Active dialog handler receives callback route cleanly
-    with patch("services.supabase_service.httpx.Client", return_value=mock_client):
-        assert handle_oauth_route(fake_page, "leaksee://auth-callback#access_token=imp_tok2") is True
-    assert supa.get_session_info(user.id)["signed_in"] is True
+    # Active dialog handler receives Google PKCE callback route cleanly
+    from services.google_drive_service import GoogleDriveService
+
+    gdrive = GoogleDriveService()
+    curr_uid = prof.get_current_user().id
+    gdrive.set_oauth_config(curr_uid, "demo-google-client-id.apps.googleusercontent.com")
+    gdrive.create_oauth_url(curr_uid, redirect_to="http://127.0.0.1:9000/callback", include_drive=False)
+
+    g_token_resp = MagicMock()
+    g_token_resp.status_code = 200
+    g_token_resp.text = '{"access_token":"goog_tok"}'
+    g_token_resp.json.return_value = {
+        "access_token": "goog_tok",
+        "refresh_token": "goog_ref",
+        "expires_in": 3600,
+        "scope": "openid email profile",
+    }
+    g_info_resp = MagicMock()
+    g_info_resp.status_code = 200
+    g_info_resp.text = '{"sub":"sub-123","email":"vishnu.google@gmail.com","name":"Vishnu G"}'
+    g_info_resp.json.return_value = {"sub": "sub-123", "email": "vishnu.google@gmail.com", "name": "Vishnu G"}
+    mock_client.post.return_value = g_token_resp
+    mock_client.get.return_value = g_info_resp
+
+    with patch("services.google_drive_service.httpx.Client", return_value=mock_client):
+        assert handle_oauth_route(fake_page, "http://127.0.0.1:9000/callback?code=google_code_123456") is True
+    active_after = prof.get_current_user()
+    assert active_after is not None
+    assert gdrive.get_session_info(active_after.id)["signed_in"] is True
+    assert gdrive.get_session_info(active_after.id)["drive_connected"] is False
+    assert active_after.id != user.id  # Created & shifted to vishnu.google@gmail.com's own Leaksee account!
+    # Drive permission prompt dialog should now be shown automatically after Google login
+    assert any(
+        isinstance(d, ft.AlertDialog) and d.open
+        for d in fake_page.overlay[1:]
+    )
+
+
+def test_multi_account_add_and_representative_shift(feature_db):
+    from screens.auth.auth_dialog import show_add_leaksee_account_dialog
+
+    prof = ProfileService()
+    u1 = prof.create_user(name="Vishnu", profession="Developer")
+    prof.mark_onboarding_complete(u1.id)
+    prof.set_preference(u1.id, "cloud_user_email", "vishnu@gmail.com")
+
+    # Add a second Leaksee account
+    u2 = prof.add_account(name="Business", profession="Business Owner", currency="USD", email="biz@leaksee.app")
+    assert prof.get_current_user().id == u2.id
+    assert len(prof.list_users()) == 2
+
+    # Switch back to first account
+    prof.set_active_user(u1.id)
+    assert prof.get_current_user().id == u1.id
+
+    # Add Account modal opens cleanly
+    fake_page = MagicMock()
+    fake_page.overlay = []
+    show_add_leaksee_account_dialog(fake_page)
+    assert len(fake_page.overlay) == 1
+    assert fake_page.overlay[0].open is True
+
+
+def test_google_drive_two_step_welcome_and_settings(feature_db):
+    from screens.onboarding.welcome_screen import WelcomeView
+    from screens.auth.auth_dialog import show_google_drive_permission_dialog
+    from services.google_drive_service import GoogleDriveService
+
+    def _collect_texts(ctrl):
+        out = []
+        if isinstance(ctrl, ft.Text) and ctrl.value:
+            out.append(ctrl.value)
+        if hasattr(ctrl, "content") and isinstance(ctrl.content, str):
+            out.append(ctrl.content)
+        elif hasattr(ctrl, "content") and ctrl.content:
+            out.extend(_collect_texts(ctrl.content))
+        if hasattr(ctrl, "controls") and ctrl.controls:
+            for ch in ctrl.controls:
+                out.extend(_collect_texts(ch))
+        return out
+
+    # 1. Welcome screen shows Quick Start with Google + Skip option
+    welcome = WelcomeView(on_complete=lambda: None)
+    w_ctrl = welcome.build()
+    w_texts = _collect_texts(w_ctrl)
+    assert "Quick Start with Google" in w_texts
+    assert "Continue with Google" in w_texts
+    assert "Skip Google Login & configure later" in w_texts
+
+    # 2. If user skipped Google Login on Welcome, Settings shows Continue with Google
+    user = ProfileService().create_user(name="Vishnu", profession="Developer")
+    ProfileService().mark_onboarding_complete(user.id)
+    settings = PersonalizationView()
+    settings.build()
+    settings.refresh()
+    s_texts = _collect_texts(settings._profile_cloud_box)
+    assert "Continue with Google" in s_texts
+
+    # 3. After Google Login without Drive permission, Settings shows Allow Google Drive
+    gdrive = GoogleDriveService()
+    gdrive.set_oauth_config(user.id, "demo-client.apps.googleusercontent.com")
+    gdrive._save_session(
+        user.id,
+        {
+            "access_token": "tok_only_id",
+            "refresh_token": "ref",
+            "expires_at": 9999999999,
+            "scope": "openid email profile",
+            "email": "vishnu@gmail.com",
+            "name": "Vishnu",
+            "sub": "sub-1",
+            "drive_connected": False,
+        },
+    )
+    settings.refresh()
+    s_texts2 = _collect_texts(settings._profile_cloud_box)
+    assert "Signed In with Google" in s_texts2
+    assert "Allow Google Drive" in s_texts2
+
+    # 4. Drive permission dialog renders Allow Drive Access & Skip for Now
+    fake_page = MagicMock()
+    fake_page.overlay = []
+    show_google_drive_permission_dialog(fake_page, user.id, email="vishnu@gmail.com")
+    assert len(fake_page.overlay) == 1
+    d_texts = _collect_texts(fake_page.overlay[0].content)
+    assert any("Signed in as vishnu@gmail.com" in t for t in d_texts)
+    assert gdrive.get_session_info(user.id)["drive_connected"] is False
+
+    # 5. Granting drive_connected enables per-user Drive Backup
+    gdrive._save_session(
+        user.id,
+        {
+            "access_token": "tok_with_drive",
+            "refresh_token": "ref",
+            "expires_at": 9999999999,
+            "scope": "openid email profile https://www.googleapis.com/auth/drive.file",
+            "email": "vishnu@gmail.com",
+            "name": "Vishnu",
+            "sub": "sub-1",
+            "drive_connected": True,
+        },
+    )
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = False
+    folder_search = MagicMock(status_code=200, text='{"files":[{"id":"folder-1"}]}')
+    folder_search.json.return_value = {"files": [{"id": "folder-1"}]}
+    file_search = MagicMock(status_code=200, text='{"files":[]}')
+    file_search.json.return_value = {"files": []}
+    upload_resp = MagicMock(status_code=200, text='{"id":"backup-file-1"}')
+    upload_resp.json.return_value = {"id": "backup-file-1"}
+    mock_client.get.side_effect = [folder_search, file_search]
+    mock_client.post.return_value = upload_resp
+
+    with patch("services.google_drive_service.httpx.Client", return_value=mock_client):
+        b_res = gdrive.backup_to_drive(user.id)
+    assert b_res["backed_up"] is True
+    assert b_res["file_id"] == "backup-file-1"
+
+
+def test_clickable_container_ink_and_hover_highlights():
+    # Solid clickable container gets ink=True, ink_color, and hover highlight + clean restore
+    card = ft.Container(bgcolor="#FFFFFF", on_click=lambda e: None)
+    assert card.ink is True
+    assert card.ink_color is not None
+    assert callable(card.on_hover)
+
+    card.on_hover(type("HoverEvt", (), {"data": "true"})())
+    assert card.bgcolor != "#FFFFFF"
+    card.on_hover(type("HoverEvt", (), {"data": "false"})())
+    assert card.bgcolor == "#FFFFFF"
+
+    # Gradient clickable container scales slightly on hover instead of clobbering gradient
+    grad_btn = ft.Container(
+        gradient=ft.LinearGradient(colors=["#1E58FF", "#712AE2"]),
+        on_click=lambda e: None,
+    )
+    assert grad_btn.ink is True
+    grad_btn.on_hover(type("HoverEvt", (), {"data": "true"})())
+    assert grad_btn.scale == 1.03
+    grad_btn.on_hover(type("HoverEvt", (), {"data": "false"})())
+    assert grad_btn.scale == 1.0
+
+
+def test_local_email_register_and_login_shift(feature_db):
+    prof = ProfileService()
+    u1 = prof.create_user(name="First User", profession="Developer")
+    prof.mark_onboarding_complete(u1.id)
+
+    # Register & login without Supabase configured
+    acc = prof.register_local_email_account("second@example.com", "secret123", full_name="Second User")
+    assert prof.get_current_user().id == acc.id
+    assert prof.get_local_email_session(acc.id)["signed_in"] is True
+
+    # Logout, switch away, then log back in with password
+    prof.logout_local_email_account(acc.id)
+    assert prof.get_local_email_session(acc.id)["signed_in"] is False
+    prof.set_active_user(u1.id)
+    assert prof.get_current_user().id == u1.id
+
+    logged = prof.login_local_email_account("second@example.com", "secret123")
+    assert logged.id == acc.id
+    assert prof.get_current_user().id == acc.id
+    assert prof.get_local_email_session(acc.id)["signed_in"] is True
+
+
+def test_portable_drive_file_backup_and_reinstall_restore(feature_db):
+    from screens.onboarding.welcome_screen import WelcomeView
+    from services.google_drive_service import GoogleDriveService
+
+    prof = ProfileService()
+    cats = CategoryService()
+    txns = TransactionService()
+    gdrive = GoogleDriveService()
+
+    u = prof.create_user(name="Vishnu", profession="Developer")
+    prof.mark_onboarding_complete(u.id)
+    food = cats.create_category(u.id, "Food")
+    txns.create_transaction(
+        user_id=u.id,
+        amount_str="250.00",
+        transaction_type="EXPENSE",
+        transaction_date=date.today(),
+        category_id=food.id,
+        description="Lunch Backup Test",
+    )
+
+    filename, raw_bytes = gdrive.export_backup_bytes(u.id)
+    assert filename.startswith("leaksee_backup_") and filename.endswith(".json")
+    assert b"Lunch Backup Test" in raw_bytes
+
+    # Simulate uninstall wipe: clear all rows, then restore into fresh user_id=1
+    with feature_db() as s:
+        s.query(Transaction).delete()
+        from database.models import Category, User
+        s.query(Category).delete()
+        s.query(User).delete()
+        s.commit()
+
+    assert prof.has_profile() is False
+    res = gdrive.import_backup_bytes(1, raw_bytes)
+    assert res["restored_transactions"] == 1
+    assert prof.has_profile() is True
+    restored_u = prof.get_current_user()
+    assert restored_u is not None
+    assert restored_u.name == "Vishnu"
+    assert len(txns.list_transactions(restored_u.id)) == 1
+
+    # Welcome screen exposes Restore Backup from Google Drive / Files
+    w_ctrl = WelcomeView(on_complete=lambda: None).build()
+    w_texts = []
+    def _walk(c):
+        if isinstance(c, ft.Text) and c.value:
+            w_texts.append(c.value)
+        if hasattr(c, "content") and isinstance(c.content, str):
+            w_texts.append(c.content)
+        elif hasattr(c, "content") and c.content:
+            _walk(c.content)
+        if hasattr(c, "controls") and c.controls:
+            for ch in c.controls:
+                _walk(ch)
+    _walk(w_ctrl)
+    assert "Restore Backup from Google Drive / Files" in w_texts
+
+
+def test_ui_polish_ai_bubble_scroll_header_profile_auth(feature_db):
+    from screens.dashboard.dashboard_screen import DashboardView
+
+    user = ProfileService().create_user(name="Vishnu", profession="Developer")
+
+    # 1. Dashboard returns a ListView containing top_bar as first child so it hides on scroll up
+    dash = DashboardView()
+    dash_ctrl = dash.build()
+    assert isinstance(dash_ctrl, ft.ListView)
+    assert dash_ctrl.controls[0] is dash._top_bar
+
+    # 2. Settings profile card includes Login & Register buttons when signed out
+    settings = PersonalizationView()
+    ctrl = settings.build()
+    settings.refresh()
+
+    texts = []
+    def _walk(c):
+        if isinstance(c, ft.Text) and c.value:
+            texts.append(c.value)
+        if hasattr(c, "content") and isinstance(c.content, str):
+            texts.append(c.content)
+        elif hasattr(c, "content") and c.content:
+            _walk(c.content)
+        if hasattr(c, "controls") and c.controls:
+            for ch in c.controls:
+                _walk(ch)
+
+    _walk(settings._profile_cloud_box)
+    assert "Login" in texts
+    assert "Register" in texts
+
+    # When signed in, profile card updates to show connected email
+    supa = SupabaseService()
+    supa.set_config(user.id, "https://demo.supabase.co", "anon-key-123")
+    supa._save_session(
+        user.id,
+        {"access_token": "tok", "refresh_token": "ref", "expires_in": 3600, "user": {"id": "u1", "email": "vishnu@gmail.com"}},
+    )
+    settings.refresh()
+    texts.clear()
+    _walk(settings._profile_cloud_box)
+    assert "Cloud Account Connected" in texts
+    assert "vishnu@gmail.com" in texts

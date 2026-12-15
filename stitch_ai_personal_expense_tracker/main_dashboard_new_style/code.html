@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Dashboard - Personal Finance</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#8a4cfc",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#fffbff",
+            "on-primary-fixed-variant": "#0036bb",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "inverse-surface": "#2a3040",
+            "on-primary-container": "#eeeeff",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-surface-variant": "#434656",
+            "background": "#faf8ff",
+            "secondary-fixed": "#eaddff",
+            "on-tertiary-container": "#ffebe7",
+            "error": "#ba1a1a",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c5d9",
+            "surface-container-highest": "#dde2f7",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-tint": "#094af0",
+            "surface-dim": "#d4d9ef",
+            "on-surface": "#151b2b",
+            "surface-container-high": "#e2e7fd",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001354",
+            "on-tertiary-fixed": "#3d0600",
+            "tertiary-container": "#ca3513",
+            "on-secondary-fixed": "#25005a",
+            "surface-container": "#eaedff",
+            "error-container": "#ffdad6",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "tertiary-fixed": "#ffdad2",
+            "outline": "#747688",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#a41f00",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde2f7",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "primary-fixed": "#dde1ff",
+            "inverse-primary": "#b8c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-sm": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "display-sm": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "label-caps": ["11px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+
+<!-- Mobile Frame Container -->
+<div class="w-full max-w-md bg-surface dark:bg-slate-900 min-h-screen flex flex-col relative pb-32 shadow-2xl overflow-x-hidden">
+<!-- Top Status / Header Area (Anchored TopAppBar logic) -->
+<header class="flex justify-between items-center w-full px-margin-sm pt-4 pb-2 z-40 fixed top-0 left-0 max-w-md mx-auto right-0 bg-surface/80 dark:bg-slate-900/80 backdrop-blur-md">
+<div><div class="flex items-center gap-1.5 mb-1"><span class="material-symbols-outlined text-primary text-[18px] fill-icon">account_balance_wallet</span><span class="font-bold text-xs uppercase tracking-widest text-primary">SPENDORA</span></div>
+<div class="flex items-center gap-1.5">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface dark:text-slate-100 tracking-tight">Good Morning ☀️</h1>
+</div>
+<div class="flex flex-col mt-0.5"><div class="flex items-center gap-1.5 font-label-lg text-label-lg font-bold text-on-surface dark:text-slate-100"><span class="text-primary font-bold">Vishnu</span><span class="text-outline-variant/60">•</span><span class="font-medium text-on-surface-variant dark:text-slate-400 text-body-sm">Software Engineer</span></div><p class="font-label-md text-label-md text-outline dark:text-slate-400 font-medium mt-0.5">Today, April 24</p></div>
+</div>
+<div class="flex items-center gap-2">
+<!-- Interactive Theme / Mode Switch -->
+<button aria-label="Toggle theme" class="w-9 h-9 rounded-full bg-surface-container dark:bg-slate-800 dark:text-slate-100 flex items-center justify-center text-on-surface-variant hover:opacity-80 active:scale-95 transition-all duration-200" id="theme-toggle" onclick="const isDark = document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', isDark ? 'dark' : 'light'); const icon = this.querySelector('.material-symbols-outlined'); if(icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';">
+<span class="material-symbols-outlined text-title-md">dark_mode</span>
+</button>
+<!-- User Portrait Avatar -->
+<div class="relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-primary to-secondary cursor-pointer hover:opacity-80 active:scale-95 transition-all duration-200">
+<img class="w-full h-full object-cover rounded-full" data-alt="Close up modern studio portrait of a friendly young professional with neatly groomed hair, smiling confident and approachable against a clean luminous studio backdrop. Subtle ambient lighting reflecting soft cool blue and violet tones matching contemporary fintech aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRjZJKbNQmGR4-01yT4yu_zg_ZmqOBrIQ-s8BiG9Ng08nApRuKN0OvPHY8Q5CS-bFLcUkSqPwUA6ytSYee72wyUNw4Vbx5_IF3UxxA7yXbN9oqAt04V2AbF-bIDGg_BelyjoYXFEsSYfuDkYR_SDEa0uHMHIpPcCxK0Xc7l2f-xICEkWaHhkQB0x3cValf9m-5QbzuOGSlLUqJ5yqFkrpvujE-Q6bkC7Jlbj_Oj-xo4sYxUtMzi6idwQ">
+<span class="absolute bottom-0 right-0 w-3 h-3 bg-secondary rounded-full border-2 border-surface dark:border-slate-800"></span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-4 flex flex-col gap-5 pt-28">
+<!-- Hero Card: Payment / Available Balance Card Carousel Item -->
+<section class="relative w-full rounded-[24px] p-6 text-on-primary shadow-[0_12px_32px_-4px_rgba(42,91,255,0.28)] overflow-hidden bg-gradient-to-br from-[#1E58FF] via-[#2A5BFF] to-[#0036bb] transition-transform active:scale-[0.99] duration-200">
+<!-- Ambient decorative glass glow behind card -->
+<div class="absolute -right-8 -top-8 w-44 h-44 bg-surface-container-highest/20 rounded-full blur-2xl pointer-events-none"></div>
+<div class="absolute -left-6 -bottom-6 w-36 h-36 bg-secondary/30 rounded-full blur-xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col justify-between"><!-- Card Header: Spendora Card branding & Contactless Chip -->
+<div class="flex justify-between items-start">
+  <div>
+    <div class="flex items-center gap-2 mb-0.5">
+      <span class="font-bold text-xs uppercase tracking-widest text-primary-fixed">SPENDORA CARD</span>
+      <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/20 backdrop-blur-md text-[10px] font-semibold text-on-primary uppercase tracking-wider flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span> Live Sync
+      </span>
+    </div>
+    <span class="font-label-md text-label-md text-primary-fixed opacity-90 font-medium block">Real-time Balance</span>
+    <div class="font-display-sm text-display-sm font-bold tracking-tight text-on-primary mt-0.5">₹42,280</div>
+  </div>
+  <!-- Stylized Chip Icon -->
+  <div class="w-10 h-8 rounded-lg bg-gradient-to-tr from-[#f6d365] to-[#fda085] p-1 flex items-center justify-center shadow-inner opacity-95 shrink-0">
+    <div class="w-full h-full border border-on-tertiary/40 rounded flex items-center justify-center">
+      <span class="material-symbols-outlined text-on-primary text-[18px]">contactless</span>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Formula breakdown / deduction explanation badge -->
+<div class="mt-3 pt-2.5 border-t border-primary-fixed/20 flex flex-col gap-1">
+  <div class="flex items-center justify-between text-body-sm text-primary-fixed font-medium">
+    <div class="flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-xs">sync_alt</span>
+      <span class="">Salary − Expenses</span>
+    </div>
+    <span class="text-xs font-semibold text-on-primary">₹66,280 − ₹24,000</span>
+  </div>
+  <p class="text-[10px] text-primary-fixed/80 font-medium">Real-time auto-deducted from monthly salary</p>
+</div></div>
+</section>
+<!-- Quick Action Pills Row -->
+<section class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+<!-- + Add Expense (Primary Coral / Attention Accent) -->
+<button class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-gradient-to-r from-[#FF5A36] to-[#E03E1A] text-on-tertiary shadow-[0_4px_16px_rgba(255,90,54,0.3)] hover:opacity-95 active:scale-95 transition-all duration-150 shrink-0">
+<span class="material-symbols-outlined text-title-md">add_circle</span>
+<span class="font-label-lg text-label-lg font-semibold">Add Expense</span>
+</button>
+<!-- Categories Pill -->
+<button class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/60 dark:border-slate-700 text-on-surface dark:text-slate-100 shadow-[0_2px_8px_rgba(13,19,34,0.04)] hover:bg-surface-container-low active:scale-95 transition-all duration-150 shrink-0">
+<span class="material-symbols-outlined text-primary text-title-md">dashboard_customize</span>
+<span class="font-label-lg text-label-lg font-semibold">Categories</span>
+<span class="w-4 h-4 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center text-[10px] font-bold ml-0.5">+</span>
+</button>
+<!-- Insights Pill -->
+<button class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/60 dark:border-slate-700 text-on-surface dark:text-slate-100 shadow-[0_2px_8px_rgba(13,19,34,0.04)] hover:bg-surface-container-low active:scale-95 transition-all duration-150 shrink-0">
+<span class="material-symbols-outlined text-secondary text-title-md">trending_up</span>
+<span class="font-label-lg text-label-lg font-semibold">Analytics</span>
+</button>
+</section>
+<!-- Section 1: Spending Breakdown Card with SVG Multi-colored Donut Chart -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 rounded-[24px] p-5 border border-outline-variant/40 dark:border-slate-700 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)]">
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-slate-100 font-bold">Spending Breakdown</h2>
+<span class="font-label-md text-label-md text-primary font-semibold cursor-pointer hover:underline">Monthly</span>
+</div>
+<div class="grid grid-cols-12 items-center gap-2">
+<!-- Breakdown Legend Column -->
+<div class="col-span-7 flex flex-col gap-2.5"><div class="flex justify-between items-center text-on-surface-variant dark:text-slate-400 font-label-md text-label-md pb-1 border-b border-outline-variant/30 dark:border-slate-700">
+<span class="font-semibold text-outline dark:text-slate-400">Label</span>
+<span class="font-semibold text-outline dark:text-slate-400">Amount</span>
+</div>
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A36]"></span>
+<span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Lunch</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹350</span>
+</div>
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#712AE2]"></span>
+<span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Uber</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹180</span>
+</div>
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF7A5C]"></span>
+<span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Groceries</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹550</span>
+</div>
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#0041DC]"></span>
+<span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Cloud / Tech</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹1,200</span>
+</div>
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
+<span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">CNG &amp; Gas</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹150</span>
+</div></div>
+<!-- High-End Multi-colored SVG Donut Chart Visual -->
+<div class="col-span-5 flex flex-col items-center justify-center relative">
+<svg class="w-36 h-36 -rotate-90 transform drop-shadow-sm" viewBox="0 0 100 100">
+<!-- Segment 1: Blue / Tech (40%) -->
+<circle cx="50" cy="50" fill="transparent" r="38" stroke="#0041DC" stroke-dasharray="95.5 238.7" stroke-dashoffset="0" stroke-linecap="round" stroke-width="16"></circle>
+<!-- Segment 2: Coral / Groceries (25%) -->
+<circle cx="50" cy="50" fill="transparent" r="38" stroke="#FF7A5C" stroke-dasharray="59.7 238.7" stroke-dashoffset="-95.5" stroke-linecap="round" stroke-width="16"></circle>
+<!-- Segment 3: Purple / Uber (15%) -->
+<circle cx="50" cy="50" fill="transparent" r="38" stroke="#712AE2" stroke-dasharray="35.8 238.7" stroke-dashoffset="-155.2" stroke-linecap="round" stroke-width="16"></circle>
+<!-- Segment 4: Emerald / CNG (10%) -->
+<circle cx="50" cy="50" fill="transparent" r="38" stroke="#10B981" stroke-dasharray="23.8 238.7" stroke-dashoffset="-191.0" stroke-linecap="round" stroke-width="16"></circle>
+<!-- Segment 5: Red-Orange / Lunch (10%) -->
+<circle cx="50" cy="50" fill="transparent" r="38" stroke="#FF5A36" stroke-dasharray="23.8 238.7" stroke-dashoffset="-214.8" stroke-linecap="round" stroke-width="16"></circle>
+</svg>
+<div class="absolute flex flex-col items-center justify-center pointer-events-none">
+<span class="text-[10px] text-outline dark:text-slate-400 font-bold uppercase tracking-wider">Total</span>
+<span class="font-title-md text-title-md font-bold text-on-surface dark:text-slate-100">₹24k</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Recent Expenses Feed -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 rounded-[24px] p-5 border border-outline-variant/40 dark:border-slate-700 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)]">
+<div class="flex justify-between items-center mb-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-slate-100 font-bold">Recent Expenses</h2>
+<a class="font-label-md text-label-md text-tertiary-container font-semibold flex items-center hover:opacity-80 transition-opacity" href="#">
+            View All <span class="material-symbols-outlined text-sm ml-0.5">chevron_right</span>
+</a>
+</div>
+<div class="flex flex-col divide-y divide-outline-variant/30 dark:divide-slate-700"><!-- Item 1: Lunch -->
+<div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-2xl bg-[#8a4cfc]/15 text-[#712ae2] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px] fill-icon">restaurant</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Lunch</span>
+<span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 12:30 PM</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹350</span>
+<span class="font-label-caps text-label-caps text-tertiary-container font-semibold">Food &amp; Drink</span>
+</div>
+</div>
+<!-- Item 2: Uber -->
+<div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-2xl bg-[#10b981]/15 text-[#059669] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px] fill-icon">directions_car</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Uber</span>
+<span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 9:15 AM</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹180</span>
+<span class="font-label-caps text-label-caps text-[#059669] font-semibold">Transport</span>
+</div>
+</div>
+<!-- Item 3: Groceries -->
+<div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-2xl bg-[#ca3513]/15 text-[#ca3513] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px] fill-icon">shopping_cart</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Groceries</span>
+<span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹550</span>
+<span class="font-label-caps text-label-caps text-tertiary font-semibold">Market</span>
+</div>
+</div>
+<!-- Item 4: CNG Refill -->
+<div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px] fill-icon">local_gas_station</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">CNG Fuel</span>
+<span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday, 11:50 AM</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹150</span>
+<span class="font-label-caps text-label-caps text-primary font-semibold">Automotive</span>
+</div>
+</div></div>
+</section>
+</main>
+<!-- Bottom Navigation Bar (Executed strictly based on Shared Components JSON) -->
+<!-- icons: ["home", "receipt_long", "add", "bar_chart", "settings"] -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 dark:bg-slate-800/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-700 rounded-t-[28px] shadow-[0_-4px_24px_rgba(15,23,42,0.06)] px-6 py-3 flex items-center justify-between z-50">
+  <!-- Slot 1: Home (Active) -->
+  <button aria-label="Home" class="flex flex-col items-center justify-center text-blue-600 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px] fill-icon">home</span>
+    <span class="w-1.5 h-1.5 bg-blue-600 rounded-full mx-auto mt-1"></span>
+  </button>
+  <!-- Slot 2: Expenses / History (Inactive) -->
+  <button aria-label="Receipts" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+  </button>
+  <!-- Slot 3: Center Floating Action Button (AI Assist) -->
+  <div class="-mt-6">
+    <button aria-label="AI Assistant" class="w-13 h-13 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white p-3.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center transform hover:opacity-95 active:scale-95 transition-transform duration-200">
+      <span class="material-symbols-outlined text-[26px] text-white fill-icon">auto_awesome</span>
+    </button>
+  </div>
+  <!-- Slot 4: Analytics / Chart (Inactive) -->
+  <button aria-label="Analytics" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">bar_chart</span>
+  </button>
+  <!-- Slot 5: Settings (Inactive) -->
+  <button aria-label="Settings" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">settings</span>
+  </button>
+</nav>
+</div>
+</html>

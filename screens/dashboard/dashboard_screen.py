@@ -872,27 +872,30 @@ class DashboardView:
             ],
         )
 
-        scroll_content = ft.ListView(
-            expand=True,
-            spacing=16,
+        padded_sections = ft.Container(
             padding=ft.Padding.symmetric(horizontal=16, vertical=12),
-            controls=[
-                hero_card,
-                quick_actions_row,
-                breakdown_card,
-                income_breakdown_card,
-                recent_header,
-                self._recent_list,
-                ft.Container(height=80),
-            ],
+            content=ft.Column(
+                spacing=16,
+                controls=[
+                    hero_card,
+                    quick_actions_row,
+                    breakdown_card,
+                    income_breakdown_card,
+                    recent_header,
+                    self._recent_list,
+                    ft.Container(height=80),
+                ],
+            ),
         )
 
-        return ft.Column(
+        # Put top_bar inside the scrollable ListView so it hides naturally when scrolling up
+        return ft.ListView(
             expand=True,
             spacing=0,
+            padding=ft.Padding.all(0),
             controls=[
                 top_bar,
-                scroll_content,
+                padded_sections,
             ],
         )
 

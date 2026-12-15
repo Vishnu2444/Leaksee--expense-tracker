@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings - LEAKSEE</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS via CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e2e7fd",
+            "on-surface-variant": "#434656",
+            "tertiary": "#a41f00",
+            "secondary-fixed-dim": "#d2bbff",
+            "surface-container": "#eaedff",
+            "surface-container-highest": "#dde2f7",
+            "on-tertiary-container": "#ffebe7",
+            "on-primary-fixed-variant": "#0036bb",
+            "secondary": "#712ae2",
+            "outline-variant": "#c4c5d9",
+            "surface-dim": "#d4d9ef",
+            "error-container": "#ffdad6",
+            "surface-bright": "#faf8ff",
+            "tertiary-fixed": "#ffdad2",
+            "secondary-container": "#8a4cfc",
+            "inverse-surface": "#2a3040",
+            "on-secondary-fixed": "#25005a",
+            "background": "#faf8ff",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "surface": "#faf8ff",
+            "on-surface": "#151b2b",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#ca3513",
+            "outline": "#747688",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#eaddff",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "3xl": "1.5rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.25rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+            "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "label-md": ["Inter", "sans-serif"],
+            "label-lg": ["Inter", "sans-serif"],
+            "label-caps": ["Plus Jakarta Sans", "sans-serif"]
+          }
+        }
+      }
+    }
+</script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block;
+    vertical-align: middle;
+    line-height: 1;
+  }
+  .card-shadow { box-shadow: 0 4px 20px -2px rgba(13, 19, 34, 0.04), 0 2px 6px -1px rgba(13, 19, 34, 0.02); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+  if (localStorage.getItem('leaksee_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen selection:bg-primary-container selection:text-on-primary-container pb-28 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200">
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-5 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-emerald-600 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 left-1/2 -translate-x-1/2">
+  <span class="material-symbols-outlined text-[18px]">check_circle</span>
+  <span id="toast-msg">Settings saved</span>
+</div>
+
+<!-- TOP APP BAR -->
+<header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md px-margin-sm md:px-margin py-3.5 border-b border-outline-variant/30 flex items-center justify-between transition-colors duration-200 dark:bg-slate-900/90 dark:border-slate-800">
+  <div class="flex items-center gap-3">
+    <a href="dashboard.html" aria-label="Go Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 active:scale-95 dark:text-slate-200">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight dark:text-white">Settings</h1>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">PRO</span>
+      </div>
+      <p class="font-body-sm text-body-sm text-on-surface-variant dark:text-slate-400">LEAKSEE v2.4 • Pro Plan</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-1.5">
+    <button aria-label="Toggle theme" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 active:scale-95 dark:text-slate-200" id="header-theme-btn">
+      <span class="material-symbols-outlined" id="header-theme-icon">dark_mode</span>
+    </button>
+    <a href="notifications.html" aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 relative active:scale-95 dark:text-slate-200">
+      <span class="material-symbols-outlined">notifications</span>
+      <span class="w-2 h-2 rounded-full bg-tertiary-container absolute top-2 right-2 ring-2 ring-surface dark:ring-slate-900"></span>
+    </a>
+  </div>
+</header>
+
+<!-- MAIN SCROLLABLE CONTAINER -->
+<main class="max-w-md md:max-w-2xl mx-auto px-margin-sm md:px-margin pt-4 space-y-4">
+
+  <!-- 1. USER PROFILE CARD -->
+  <section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 hover-card-shadow transition-all duration-200 dark:bg-slate-800 dark:border-slate-700">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3.5">
+        <div class="relative">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary via-secondary to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-md shadow-primary/25">
+            VV
+          </div>
+          <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center ring-2 ring-surface-container-lowest">
+            <span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold dark:text-white" id="prof-name">Vishnu</h2>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold">PRO MEMBER</span>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant dark:text-slate-400" id="prof-role">Software Engineer • Bengaluru, India</p>
+          <p class="font-label-md text-xs text-outline dark:text-slate-400">vishnu@engineer.dev</p>
+        </div>
+      </div>
+      <button onclick="openProfileModal()" aria-label="Edit Profile" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low dark:bg-slate-700 text-primary dark:text-indigo-300 hover:bg-primary hover:text-on-primary transition-all duration-150 active:scale-95">
+        <span class="material-symbols-outlined">edit</span>
+      </button>
+    </div>
+    <!-- Quick Metrics Ribbon -->
+    <div class="mt-4 pt-3.5 border-t border-outline-variant/20 grid grid-cols-2 gap-2.5 dark:border-slate-700">
+      <div class="bg-surface-container-low/70 dark:bg-slate-700/50 rounded-xl p-2.5 flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary dark:text-indigo-400 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase font-bold text-on-surface-variant dark:text-slate-400">Monthly Budget</p>
+          <p class="font-label-lg text-sm font-bold text-on-surface dark:text-white" id="prof-budget">₹50,000</p>
+        </div>
+      </div>
+      <div class="bg-surface-container-low/70 dark:bg-slate-700/50 rounded-xl p-2.5 flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary dark:text-purple-400 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">calendar_month</span>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase font-bold text-on-surface-variant dark:text-slate-400">Tracked Since</p>
+          <p class="font-label-lg text-sm font-bold text-on-surface dark:text-white">Jan 2026</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. AI & AUTOMATION FEATURES -->
+  <section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700">
+    <div class="flex items-center justify-between mb-3.5">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-pulse"></span>
+        <h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white">AI &amp; Automation</h3>
+      </div>
+      <span class="text-[11px] uppercase text-primary dark:text-indigo-400 font-bold tracking-wider">Active</span>
+    </div>
+    <div class="divide-y divide-outline-variant/20 dark:divide-slate-700">
+      <!-- AI Peer Insights -->
+      <div class="py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-primary-container/10 text-primary dark:text-indigo-400 flex items-center justify-center">
+            <span class="material-symbols-outlined">auto_awesome</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">AI Peer Insights</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Compare spending with tech peer benchmarks</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input checked type="checkbox" onchange="showToast('AI Peer Insights ' + (this.checked ? 'Enabled' : 'Disabled'))" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+        </label>
+      </div>
+      <!-- Smart Categorization -->
+      <div class="py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-secondary/10 text-secondary dark:text-purple-400 flex items-center justify-center">
+            <span class="material-symbols-outlined">category</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Smart Categorization</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Auto-detect merchant &amp; tax deductions</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input checked type="checkbox" onchange="showToast('Smart Categorization ' + (this.checked ? 'Enabled' : 'Disabled'))" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+        </label>
+      </div>
+      <!-- AI Voice & Floating Bar -->
+      <div class="py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container-high dark:bg-slate-700 text-primary dark:text-indigo-400 flex items-center justify-center">
+            <span class="material-symbols-outlined">mic</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">AI Voice &amp; Floating Bar</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Quick access conversational agent</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input checked type="checkbox" onchange="showToast('AI Voice Access ' + (this.checked ? 'Enabled' : 'Disabled'))" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. PREFERENCES & REGION GROUP -->
+  <section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white mb-3.5">Preferences &amp; Region</h3>
+    <div class="divide-y divide-outline-variant/20 dark:divide-slate-700">
+      <!-- Primary Currency -->
+      <div onclick="openCurrencyModal()" class="py-3.5 flex items-center justify-between cursor-pointer group">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container dark:bg-slate-700 text-on-surface dark:text-white flex items-center justify-center font-bold" id="curr-symbol">
+            ₹
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Primary Currency</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400" id="curr-name">Indian Rupee (INR)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-surface-container-low dark:bg-slate-700 text-primary dark:text-indigo-300 text-xs font-bold border border-outline-variant/30 dark:border-slate-600" id="curr-badge">INR (₹)</span>
+          <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">chevron_right</span>
+        </div>
+      </div>
+      <!-- Financial Month Cycle -->
+      <div class="py-3.5 flex items-center justify-between cursor-pointer group" onclick="showToast('Financial cycle begins on 1st of each month.')">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container dark:bg-slate-700 text-on-surface dark:text-white flex items-center justify-center">
+            <span class="material-symbols-outlined">event_repeat</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Financial Month Cycle</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Starts 1st of each month</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-on-surface-variant dark:text-slate-400 font-medium">1st of month</span>
+          <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">chevron_right</span>
+        </div>
+      </div>
+      <!-- Daily Reminders -->
+      <div class="py-3.5 flex items-center justify-between cursor-pointer group" onclick="showToast('Daily check-in reminder set for 8:00 PM.')">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container dark:bg-slate-700 text-on-surface dark:text-white flex items-center justify-center">
+            <span class="material-symbols-outlined">schedule</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Daily Expense Check</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Smart evening notification</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-on-surface-variant dark:text-slate-400 font-medium">8:00 PM</span>
+          <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">chevron_right</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SECURITY & DATA SYNC -->
+  <section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white mb-3.5">Security &amp; Cloud Ledger</h3>
+    <div class="divide-y divide-outline-variant/20 dark:divide-slate-700">
+      <!-- Biometric / Face ID -->
+      <div class="py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container dark:bg-slate-700 text-primary dark:text-indigo-400 flex items-center justify-center">
+            <span class="material-symbols-outlined">fingerprint</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Biometric / Face ID Login</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400">Secure access via hardware key</p>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input checked type="checkbox" onchange="showToast('Biometric Lock ' + (this.checked ? 'Active' : 'Disabled'))" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+        </label>
+      </div>
+      <!-- Cloud Backup -->
+      <div class="py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container dark:bg-slate-700 text-secondary dark:text-purple-400 flex items-center justify-center">
+            <span class="material-symbols-outlined">cloud_sync</span>
+          </div>
+          <div>
+            <p class="font-label-lg text-sm text-on-surface dark:text-white font-semibold">Cloud Backup &amp; Sync</p>
+            <p class="font-body-sm text-xs text-on-surface-variant dark:text-slate-400" id="sync-time">Last synced today, 10:45 AM</p>
+          </div>
+        </div>
+        <button id="sync-btn" onclick="handleCloudSync()" class="px-3.5 py-1.5 rounded-full bg-surface-container-low dark:bg-slate-700 text-primary dark:text-indigo-300 font-semibold text-xs hover:bg-primary hover:text-white transition-all active:scale-95 flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]" id="sync-icon">sync</span> Sync
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. APPEARANCE SYSTEM -->
+  <section class="bg-surface-container-lowest dark:bg-slate-800 rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:border-slate-700 transition-colors duration-200">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white mb-3">Theme &amp; Display</h3>
+    <div class="grid grid-cols-3 gap-2 p-1 bg-surface-container-low dark:bg-slate-700/50 rounded-2xl border border-outline-variant/20 dark:border-slate-600/50" id="theme-segmented-group">
+      <button id="theme-btn-light" onclick="setThemeMode('light')" class="py-2.5 px-3 rounded-xl text-on-surface-variant dark:text-slate-300 font-label-md text-xs font-medium flex items-center justify-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-[18px]">light_mode</span> Light
+      </button>
+      <button id="theme-btn-dark" onclick="setThemeMode('dark')" class="py-2.5 px-3 rounded-xl text-on-surface-variant dark:text-slate-300 font-label-md text-xs font-medium flex items-center justify-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-[18px]">dark_mode</span> Dark
+      </button>
+      <button id="theme-btn-system" onclick="setThemeMode('system')" class="py-2.5 px-3 rounded-xl text-on-surface-variant dark:text-slate-300 font-label-md text-xs font-medium flex items-center justify-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-[18px]">settings_brightness</span> System
+      </button>
+    </div>
+  </section>
+
+  <!-- 6. ACCOUNT ACTIONS -->
+  <section class="pt-2 pb-6 space-y-3">
+    <a href="assistant.html" class="w-full py-3.5 px-space-lg rounded-2xl bg-surface-container-lowest dark:bg-slate-800 text-on-surface dark:text-white font-semibold text-sm border border-outline-variant/30 dark:border-slate-700 hover:bg-surface-container dark:hover:bg-slate-700/60 transition-all flex items-center justify-between active:scale-98">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary dark:text-indigo-400">help_center</span>
+        <span>Help &amp; AI Financial Concierge</span>
+      </div>
+      <span class="material-symbols-outlined text-outline">chevron_right</span>
+    </a>
+    <a href="welcome.html" class="w-full py-3.5 px-space-lg rounded-2xl bg-red-50 dark:bg-rose-950/40 text-red-600 dark:text-rose-400 font-semibold text-sm border border-red-200 dark:border-rose-900 hover:bg-red-100 transition-all flex items-center justify-center gap-2 active:scale-98">
+      <span class="material-symbols-outlined text-[20px]">logout</span>
+      <span>Log Out from LEAKSEE</span>
+    </a>
+  </section>
+</main>
+
+<!-- Bottom Navigation Dock -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto z-50 flex justify-around items-center px-6 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-outline-variant/40 dark:border-slate-800 rounded-t-[24px] shadow-[0_-4px_20px_rgba(13,19,34,0.06)]">
+  <a href="dashboard.html" aria-label="Home" class="p-2 text-on-surface dark:text-slate-400 hover:text-primary transition-colors py-1">
+    <span class="material-symbols-outlined text-[24px]">home</span>
+  </a>
+  <a href="expenses.html" aria-label="Expenses" class="p-2 text-on-surface dark:text-slate-400 hover:text-primary transition-colors py-1">
+    <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+  </a>
+  <div class="-mt-6">
+    <a href="assistant.html" aria-label="AI Assistant" class="w-12 h-12 rounded-full bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-transform">
+      <span class="material-symbols-outlined text-[24px]">auto_awesome</span>
+    </a>
+  </div>
+  <a href="analytics_gain_loss.html" aria-label="Analytics" class="p-2 text-on-surface dark:text-slate-400 hover:text-primary transition-colors py-1">
+    <span class="material-symbols-outlined text-[24px]">bar_chart</span>
+  </a>
+  <a href="settings.html" aria-label="Settings" class="p-2 text-primary dark:text-indigo-400 flex flex-col items-center justify-center">
+    <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+    <span class="w-1.5 h-1.5 bg-primary dark:bg-indigo-400 rounded-full mt-1"></span>
+  </a>
+</nav>
+
+<!-- Profile Edit Modal -->
+<div id="prof-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg text-slate-900 dark:text-white">Edit Profile</h3>
+      <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <form onsubmit="handleSaveProfile(event)" class="space-y-3.5">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Full Name</label>
+        <input id="edit-name" type="text" value="Vishnu" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Profession</label>
+        <input id="edit-role" type="text" value="Software Engineer" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">Monthly Budget (₹)</label>
+        <input id="edit-budget" type="number" value="50000" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div class="pt-2 flex items-center gap-3">
+        <button type="button" onclick="closeProfileModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm shadow-md">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Currency Modal -->
+<div id="curr-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg text-slate-900 dark:text-white">Choose Primary Currency</h3>
+      <button onclick="closeCurrencyModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-2">
+      <button onclick="selectCurrency('₹', 'Indian Rupee (INR)', 'INR (₹)')" class="w-full p-3 rounded-xl flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+        <span class="font-semibold text-sm">₹ INR — Indian Rupee</span>
+        <span class="material-symbols-outlined text-primary text-sm">check</span>
+      </button>
+      <button onclick="selectCurrency('$', 'US Dollar (USD)', 'USD ($)')" class="w-full p-3 rounded-xl flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+        <span class="font-semibold text-sm">$ USD — United States Dollar</span>
+      </button>
+      <button onclick="selectCurrency('€', 'Euro (EUR)', 'EUR (€)')" class="w-full p-3 rounded-xl flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+        <span class="font-semibold text-sm">€ EUR — European Euro</span>
+      </button>
+      <button onclick="selectCurrency('£', 'British Pound (GBP)', 'GBP (£)')" class="w-full p-3 rounded-xl flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+        <span class="font-semibold text-sm">£ GBP — British Pound</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  toastMsg.textContent = msg;
+  toast.classList.remove('-translate-y-16', 'opacity-0');
+  toast.classList.add('translate-y-0', 'opacity-100');
+  setTimeout(() => {
+    toast.classList.remove('translate-y-0', 'opacity-100');
+    toast.classList.add('-translate-y-16', 'opacity-0');
+  }, 2400);
+}
+
+// Theme management
+window.setThemeMode = function(mode) {
+  let isDark = false;
+  if (mode === 'dark') {
+    isDark = true;
+  } else if (mode === 'light') {
+    isDark = false;
+  } else {
+    isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+  if (isDark) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+
+  const activeClasses = ['bg-surface-container-lowest', 'dark:bg-slate-800', 'text-primary', 'dark:text-indigo-300', 'font-bold', 'card-shadow'];
+  const inactiveClasses = ['text-on-surface-variant', 'dark:text-slate-300', 'font-medium'];
+
+  ['light', 'dark', 'system'].forEach(function(m) {
+    const btn = document.getElementById('theme-btn-' + m);
+    if (!btn) return;
+    if (m === mode) {
+      btn.classList.remove('font-medium');
+      btn.classList.add(...activeClasses);
+    } else {
+      btn.classList.remove(...activeClasses);
+      btn.classList.add(...inactiveClasses);
+    }
+  });
+
+  const headerIcon = document.getElementById('header-theme-icon');
+  if (headerIcon) headerIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+};
+
+const currentSaved = localStorage.getItem('leaksee_theme') || 'light';
+window.setThemeMode(currentSaved);
+
+document.getElementById('header-theme-btn').addEventListener('click', () => {
+  const isDark = document.documentElement.classList.contains('dark');
+  window.setThemeMode(isDark ? 'light' : 'dark');
+});
+
+// Profile Modal
+function openProfileModal() {
+  document.getElementById('prof-modal').classList.remove('hidden');
+  document.getElementById('prof-modal').classList.add('flex');
+}
+function closeProfileModal() {
+  document.getElementById('prof-modal').classList.add('hidden');
+  document.getElementById('prof-modal').classList.remove('flex');
+}
+function handleSaveProfile(e) {
+  e.preventDefault();
+  const name = document.getElementById('edit-name').value.trim();
+  const role = document.getElementById('edit-role').value.trim();
+  const budget = parseInt(document.getElementById('edit-budget').value, 10);
+
+  if (name) document.getElementById('prof-name').textContent = name;
+  if (role) document.getElementById('prof-role').textContent = `${role} • Bengaluru, India`;
+  if (!isNaN(budget)) document.getElementById('prof-budget').textContent = `₹${budget.toLocaleString('en-IN')}`;
+
+  closeProfileModal();
+  showToast('Profile updated successfully.');
+}
+
+// Currency Modal
+function openCurrencyModal() {
+  document.getElementById('curr-modal').classList.remove('hidden');
+  document.getElementById('curr-modal').classList.add('flex');
+}
+function closeCurrencyModal() {
+  document.getElementById('curr-modal').classList.add('hidden');
+  document.getElementById('curr-modal').classList.remove('flex');
+}
+function selectCurrency(sym, name, badge) {
+  document.getElementById('curr-symbol').textContent = sym;
+  document.getElementById('curr-name').textContent = name;
+  document.getElementById('curr-badge').textContent = badge;
+  closeCurrencyModal();
+  showToast(`Primary currency set to ${name}.`);
+}
+
+// Cloud Backup
+function handleCloudSync() {
+  const icon = document.getElementById('sync-icon');
+  icon.classList.add('animate-spin');
+  setTimeout(() => {
+    icon.classList.remove('animate-spin');
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('sync-time').textContent = `Last synced today, ${timeStr}`;
+    showToast('Encrypted cloud ledger synchronized.');
+  }, 1000);
+}
+</script>
+</body>
+</html>

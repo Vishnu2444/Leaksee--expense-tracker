@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Total Expenses &amp; Analytics</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#8a4cfc",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#fffbff",
+            "on-primary-fixed-variant": "#0036bb",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "inverse-surface": "#2a3040",
+            "on-primary-container": "#eeeeff",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-surface-variant": "#434656",
+            "background": "#faf8ff",
+            "secondary-fixed": "#eaddff",
+            "on-tertiary-container": "#ffebe7",
+            "error": "#ba1a1a",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c5d9",
+            "surface-container-highest": "#dde2f7",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-tint": "#094af0",
+            "surface-dim": "#d4d9ef",
+            "on-surface": "#151b2b",
+            "surface-container-high": "#e2e7fd",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001354",
+            "on-tertiary-fixed": "#3d0600",
+            "tertiary-container": "#ca3513",
+            "on-secondary-fixed": "#25005a",
+            "surface-container": "#eaedff",
+            "error-container": "#ffdad6",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "tertiary-fixed": "#ffdad2",
+            "outline": "#747688",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#a41f00",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde2f7",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "primary-fixed": "#dde1ff",
+            "inverse-primary": "#b8c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-sm": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "display-sm": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "label-caps": ["11px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex justify-center selection:bg-primary-fixed selection:text-on-primary-fixed dark:bg-slate-950 dark:text-slate-100">
+<!-- Mobile Device Shell Wrapper -->
+<div class="w-full max-w-md bg-surface-bright min-h-screen shadow-2xl relative pb-32 flex flex-col overflow-x-hidden dark:bg-slate-900">
+<!-- Top System Bar / Navigation -->
+<header class="w-full px-5 pt-4 pb-3 flex items-center justify-between sticky top-0 bg-surface/80 backdrop-blur-md z-40 dark:bg-slate-900/80 dark:border-slate-800">
+<button aria-label="Go Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[24px]">chevron_left</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight dark:text-white">Insights</h1>
+<button aria-label="Toggle Mode" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors active:scale-95" id="themeToggle">
+<span class="material-symbols-outlined text-[22px]">dark_mode</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-5 pt-2 flex flex-col gap-5"><div class="w-full bg-surface-container-high dark:bg-slate-800 p-1 rounded-full flex items-center shadow-inner"><button type="button" class="flex-1 py-2 rounded-full text-center font-label-md text-label-md text-on-surface-variant dark:text-slate-400 hover:text-on-surface dark:hover:text-white transition-colors">&nbsp;Expense calculator</button><button type="button" class="flex-1 py-2 rounded-full text-center font-label-md text-label-md bg-secondary text-on-secondary shadow-md font-semibold transition-all">Gain &amp; Loss</button></div>
+<!-- Calendar Widget Card -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 dark:border-slate-700 rounded-[24px] p-5 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04),0_2px_6px_-1px_rgba(13,19,34,0.02)] border border-outline-variant/30"><div class="flex items-center justify-between mb-4"><h2 class="font-title-md text-title-md text-on-surface dark:text-white">January 2026</h2><div class="flex items-center gap-1"><button aria-label="Previous Month" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant dark:text-slate-400 hover:bg-surface-container dark:hover:bg-slate-700 transition-colors active:scale-90"><span class="material-symbols-outlined text-[18px]">chevron_left</span></button><button aria-label="Next Month" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant dark:text-slate-400 hover:bg-surface-container dark:hover:bg-slate-700 transition-colors active:scale-90"><span class="material-symbols-outlined text-[18px]">chevron_right</span></button></div></div><div class="grid grid-cols-7 text-center font-label-md text-label-md text-outline dark:text-slate-400 mb-2"><span class="">S</span><span class="">M</span><span class="">T</span><span class="">W</span><span class="">T</span><span class="">F</span><span class="">S</span></div><div class="grid grid-cols-7 text-center font-body-sm text-body-sm font-medium gap-y-2"><span class="text-outline-variant dark:text-slate-600 py-1">27</span><span class="text-outline-variant dark:text-slate-600 py-1">28</span><span class="text-outline-variant dark:text-slate-600 py-1">29</span><span class="text-outline-variant dark:text-slate-600 py-1">30</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">1</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">2</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">3</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">4</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">5</span><div class="flex items-center justify-center py-0.5"><span class="w-7 h-7 bg-secondary text-on-secondary rounded-full flex items-center justify-center font-semibold shadow-[0_4px_12px_rgba(113,42,226,0.35)]">6</span></div><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">7</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">8</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">9</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">10</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">11</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">12</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">13</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">14</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">15</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">16</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">17</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">18</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">19</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">20</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">21</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">22</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">23</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">24</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">25</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">26</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">27</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">28</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">29</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">30</span><span class="text-on-surface dark:text-slate-200 py-1 hover:text-primary cursor-pointer transition-colors">31</span></div></section>
+<!-- Side-by-Side Finance Cards -->
+<section class="grid grid-cols-2 gap-3.5">
+<!-- Total Salary/Income Card (Purple Gradient) -->
+<div class="rounded-[22px] p-4 text-on-secondary relative overflow-hidden bg-gradient-to-br from-[#7733f3] to-[#5a1ecf] shadow-[0_8px_24px_-4px_rgba(113,42,226,0.3)] flex flex-col justify-between h-[132px]">
+<div>
+<p class="font-label-md text-label-md text-secondary-fixed/90 font-medium">Total Salary</p>
+<p class="font-headline-lg text-headline-lg text-on-primary font-bold mt-1 tracking-tight">₹50,000</p>
+</div>
+<div class="flex items-center gap-2 pt-2">
+<div class="w-7 h-4 bg-white/20 rounded-[4px] border border-white/30 flex items-center justify-center">
+<span class="w-2.5 h-1.5 bg-white/60 rounded-[1px]"></span>
+</div>
+<div class="leading-none">
+<p class="font-label-caps text-[10px] text-white/90 font-medium">Bank Account</p>
+<p class="font-body-sm text-[10px] text-white/70">********1965</p>
+</div>
+</div>
+</div>
+<!-- Total Expense Card (Coral/Orange Gradient) -->
+<div class="rounded-[22px] p-4 text-on-tertiary relative overflow-hidden bg-gradient-to-br from-[#ff6b4a] to-[#ea4c27] shadow-[0_8px_24px_-4px_rgba(234,76,39,0.28)] flex flex-col justify-between h-[132px]">
+<div>
+<p class="font-label-md text-label-md text-tertiary-fixed/90 font-medium">Total Expense</p>
+<p class="font-headline-lg text-headline-lg text-on-tertiary font-bold mt-1 tracking-tight">₹32,450</p>
+</div>
+<div class="flex items-center gap-2 pt-2">
+<div class="w-7 h-4 bg-white/20 rounded-[4px] border border-white/30 flex items-center justify-center">
+<span class="w-2.5 h-1.5 bg-white/60 rounded-[1px]"></span>
+</div>
+<div class="leading-none">
+<p class="font-label-caps text-[10px] text-white/90 font-medium">Bank Account</p>
+<p class="font-body-sm text-[10px] text-white/70">********1965</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Expense Breakdown Donut Graphic Section -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 dark:border-slate-700 rounded-[24px] p-5 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04),0_2px_6px_-1px_rgba(13,19,34,0.02)] border border-outline-variant/30 flex flex-col"><h2 class="font-title-md text-title-md text-on-surface dark:text-white mb-2">Expense Breakdown</h2><div class="relative w-full h-[230px] flex items-center justify-center"><div class="relative w-36 h-36 flex items-center justify-center"><svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" r="38" stroke="#ff5a36" stroke-dasharray="83.5 238.76" stroke-dashoffset="0" stroke-linecap="round" stroke-width="14"></circle><circle cx="50" cy="50" fill="none" r="38" stroke="#712ae2" stroke-dasharray="64 238.76" stroke-dashoffset="-87.5" stroke-linecap="round" stroke-width="14"></circle><circle cx="50" cy="50" fill="none" r="38" stroke="#10b981" stroke-dasharray="52 238.76" stroke-dashoffset="-155" stroke-linecap="round" stroke-width="14"></circle><circle cx="50" cy="50" fill="none" r="38" stroke="#f43f5e" stroke-dasharray="35.2 238.76" stroke-dashoffset="-210" stroke-linecap="round" stroke-width="14"></circle></svg><div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"><span class="font-label-caps text-[9px] text-outline dark:text-slate-400 font-bold tracking-widest uppercase">Breakdown</span><span class="font-headline-sm text-headline-sm text-on-surface dark:text-white font-extrabold -mt-0.5">100%</span></div></div><div class="absolute top-2 left-1 flex flex-col items-start"><div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff5a36]"></span><span class="font-headline-sm text-[17px] text-on-surface dark:text-white font-bold">35%</span></div><span class="font-body-sm text-outline-variant dark:text-slate-400 font-medium pl-3">Food</span><svg class="w-16 h-6 -mt-1 ml-4 text-outline-variant dark:text-slate-600 opacity-70" fill="none"><path d="M0,0 Q24,18 52,14" fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1.5"></path></svg></div><div class="absolute top-2 right-1 flex flex-col items-end text-right"><div class="flex items-center gap-1"><span class="font-headline-sm text-[17px] text-on-surface dark:text-white font-bold">20%</span><span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span></div><span class="font-body-sm text-outline-variant dark:text-slate-400 font-medium pr-3">Uber</span><svg class="w-16 h-6 -mt-1 mr-4 text-outline-variant dark:text-slate-600 opacity-70" fill="none"><path d="M64,0 Q40,18 12,14" fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1.5"></path></svg></div><div class="absolute bottom-2 left-1 flex flex-col items-start"><svg class="w-16 h-6 mb-0.5 ml-4 text-outline-variant dark:text-slate-600 opacity-70" fill="none"><path d="M52,0 Q24,6 0,20" fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1.5"></path></svg><div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#10b981]"></span><span class="font-headline-sm text-[17px] text-on-surface dark:text-white font-bold">25%</span></div><span class="font-body-sm text-outline-variant dark:text-slate-400 font-medium pl-3">Shopping</span></div><div class="absolute bottom-2 right-1 flex flex-col items-end text-right"><svg class="w-16 h-6 mb-0.5 mr-4 text-outline-variant dark:text-slate-600 opacity-70" fill="none"><path d="M12,0 Q40,6 64,20" fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1.5"></path></svg><div class="flex items-center gap-1"><span class="font-headline-sm text-[17px] text-on-surface dark:text-white font-bold">45%</span><span class="w-2 h-2 rounded-full bg-[#712ae2]"></span></div><span class="font-body-sm text-outline-variant dark:text-slate-400 font-medium pr-3">Groceries</span></div></div></section>
+</main>
+<!-- Bottom Navigation Bar Shell -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto z-50 flex justify-around items-center px-6 py-3 bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/40 rounded-t-[24px] shadow-[0_-4px_20px_rgba(13,19,34,0.06)] dark:bg-slate-900/95 dark:border-slate-800">
+<!-- Home Tab -->
+<a aria-label="Home" class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors active:scale-90 duration-150 dark:text-slate-300 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined text-[24px]">home</span>
+</a>
+<!-- History/Receipt Tab -->
+<a aria-label="History" class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors active:scale-90 duration-150 dark:text-slate-300 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+</a>
+<!-- Center Floating AI Button -->
+<div class="relative -top-4 flex items-center justify-center">
+<button aria-label="AI Assistant" class="w-14 h-14 rounded-full bg-gradient-to-tr from-primary to-secondary text-on-primary flex items-center justify-center shadow-[0_8px_24px_rgba(42,91,255,0.35)] active:scale-95 transition-transform duration-150">
+<span class="material-symbols-outlined text-[28px] font-bold">auto_awesome</span>
+</button>
+</div>
+<!-- Analytics Tab (Active) -->
+<a aria-label="Analytics" class="flex flex-col items-center justify-center text-primary transition-colors active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">bar_chart</span>
+<span class="w-1.5 h-1.5 bg-primary rounded-full mt-1"></span>
+</a>
+<!-- Settings Tab -->
+<a aria-label="Settings" class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors active:scale-90 duration-150 dark:text-slate-300 dark:hover:text-white" href="#">
+<span class="material-symbols-outlined text-[24px]">settings</span>
+</a>
+</nav>
+</div>
+<script>
+    // Light / Dark mode toggler
+    const themeToggleBtn = document.getElementById('themeToggle');
+    themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const icon = themeToggleBtn.querySelector('.material-symbols-outlined');
+      if (document.documentElement.classList.contains('dark')) {
+        icon.textContent = 'light_mode';
+      } else {
+        icon.textContent = 'dark_mode';
+      }
+    });
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>

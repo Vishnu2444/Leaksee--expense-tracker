@@ -1,0 +1,469 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Settings - ExpenseAI</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#fffbff",
+            "surface-bright": "#faf8ff",
+            "on-secondary-fixed": "#25005a",
+            "on-primary-fixed-variant": "#0036bb",
+            "background": "#faf8ff",
+            "surface-variant": "#dde2f7",
+            "tertiary-container": "#ca3513",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "outline-variant": "#c4c5d9",
+            "surface-dim": "#d4d9ef",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f2f3ff",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#3d0600",
+            "on-error": "#ffffff",
+            "tertiary": "#a41f00",
+            "secondary": "#712ae2",
+            "secondary-fixed": "#eaddff",
+            "on-surface-variant": "#434656",
+            "inverse-primary": "#b8c4ff",
+            "surface-container-high": "#e2e7fd",
+            "primary-fixed-dim": "#b8c4ff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container-highest": "#dde2f7",
+            "on-surface": "#151b2b",
+            "on-background": "#151b2b",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#001354",
+            "surface-tint": "#094af0",
+            "primary-fixed": "#dde1ff",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#2a3040",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-primary-container": "#eeeeff",
+            "surface-container": "#eaedff",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "tertiary-fixed": "#ffdad2",
+            "secondary-container": "#8a4cfc",
+            "on-tertiary-container": "#ffebe7",
+            "primary-container": "#2a5bff",
+            "surface": "#faf8ff",
+            "primary": "#0041dc",
+            "outline": "#747688"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem",
+            "space-md": "1rem",
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "display-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-sm": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+            "headline-sm": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+            "body-md": ["14px", {"lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400"}],
+            "body-sm": ["12px", {"lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400"}],
+            "label-caps": ["11px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700"}],
+            "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600"}],
+            "display-lg-mobile": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800"}],
+            "title-md": ["16px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "body-lg": ["16px", {"lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400"}],
+            "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.03em", "fontWeight": "800"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Ambient fintech shadows */
+    .card-shadow {
+      box-shadow: 0 4px 24px -2px rgba(13, 19, 34, 0.05), 0 2px 8px -1px rgba(13, 19, 34, 0.02);
+    }
+    .hover-card-shadow:hover {
+      box-shadow: 0 12px 32px -4px rgba(42, 91, 255, 0.08), 0 4px 12px -2px rgba(13, 19, 34, 0.04);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased selection:bg-primary/20 selection:text-primary min-h-screen pb-28 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200">
+<!-- TOP HEADER / APP BAR -->
+<header class="sticky top-0 z-40 bg-surface/85 backdrop-blur-md px-margin-sm md:px-margin py-3.5 flex items-center justify-between border-b border-outline-variant/30 max-w-md md:max-w-2xl mx-auto dark:bg-slate-900/85 dark:border-slate-800">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<div>
+<div class="flex items-center gap-2">
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight dark:text-white">Settings</h1>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-caps font-label-caps bg-primary/10 text-primary border border-primary/20">PRO</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">SPENDORA v2.4 • Pro Plan</p>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Toggle theme" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 active:scale-95" onclick="setThemeMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark')">
+<span class="material-symbols-outlined" data-icon="dark_mode">dark_mode</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 relative active:scale-95">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="w-2 h-2 rounded-full bg-tertiary-container absolute top-2 right-2 ring-2 ring-surface"></span>
+</button>
+</div>
+</header>
+<!-- MAIN SCROLLABLE CONTAINER -->
+<main class="max-w-md md:max-w-2xl mx-auto px-margin-sm md:px-margin pt-4 space-y-4">
+<!-- 1. USER PROFILE CARD -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 hover-card-shadow transition-all duration-200 dark:bg-slate-800 dark:border-slate-700">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<!-- Avatar with Gradient Ring & Verified Badge -->
+<div class="relative">
+<div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary via-secondary to-secondary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-md shadow-primary/25">
+              VV
+            </div>
+<div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center ring-2 ring-surface-container-lowest">
+<span class="material-symbols-outlined fill-icon text-[13px]" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold dark:text-white">Vishnu</h2>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-label-caps font-label-caps">PRO MEMBER</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Software Engineer • Bengaluru, India</p>
+<p class="font-label-md text-label-md text-outline">vishnu@engineer.dev</p>
+</div>
+</div>
+<button aria-label="Edit Profile" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low text-primary hover:bg-primary hover:text-on-primary transition-all duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="edit">edit</span>
+</button>
+</div>
+<!-- Quick Metrics Ribbon -->
+<div class="mt-4 pt-3.5 border-t border-outline-variant/20 grid grid-cols-2 gap-2.5 dark:border-slate-700">
+<div class="bg-surface-container-low/70 rounded-xl p-2.5 flex items-center gap-2.5 dark:bg-slate-700/50">
+<div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="account_balance_wallet">account_balance_wallet</span>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant">Monthly Budget</p>
+<p class="font-label-lg text-label-lg font-bold text-on-surface">₹50,000</p>
+</div>
+</div>
+<div class="bg-surface-container-low/70 rounded-xl p-2.5 flex items-center gap-2.5 dark:bg-slate-700/50">
+<div class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="calendar_month">calendar_month</span>
+</div>
+<div>
+<p class="font-label-caps text-label-caps text-on-surface-variant">Tracked Since</p>
+<p class="font-label-lg text-label-lg font-bold text-on-surface">Jan 2026</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. AI & AUTOMATION FEATURES -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700 dark:divide-slate-700">
+<div class="flex items-center justify-between mb-3.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-pulse"></span>
+<h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white">AI &amp; Automation</h3>
+</div>
+<span class="font-label-caps text-label-caps uppercase text-primary font-bold tracking-wider">Active</span>
+</div>
+<div class="divide-y divide-outline-variant/20">
+<!-- AI Peer Insights -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">AI Peer Insights</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Compare spending with tech peer benchmarks</p>
+</div>
+</div>
+<!-- Native styled switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<!-- Smart Categorization -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="category">category</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Smart Categorization</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Auto-detect merchant &amp; tax deductions</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<!-- AI Voice & Floating Bar -->
+<div class="py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="mic">mic</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">AI Voice &amp; Floating Bar</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Quick access conversational financial agent</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- 3. PREFERENCES & REGION GROUP -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700 dark:divide-slate-700">
+<h3 class="font-title-md text-title-md font-bold text-on-surface mb-3.5 dark:text-white">Preferences &amp; Region</h3>
+<div class="divide-y divide-outline-variant/20">
+<!-- Primary Currency -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface flex items-center justify-center font-bold">
+              ₹
+            </div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Primary Currency</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Indian Rupee (INR)</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-primary font-label-md text-label-md font-bold border border-outline-variant/30">INR (₹)</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Financial Month Cycle -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="event_repeat">event_repeat</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Financial Month Cycle</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Starts 1st of each month</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant font-medium">1st of month</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Daily Reminders -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="schedule">schedule</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Daily Expense Check</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Smart evening notification</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant font-medium">8:00 PM</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. SECURITY & DATA SYNC -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:bg-slate-800 dark:border-slate-700 dark:divide-slate-700">
+<h3 class="font-title-md text-title-md font-bold text-on-surface mb-3.5 dark:text-white">Security &amp; Cloud Ledger</h3>
+<div class="divide-y divide-outline-variant/20">
+<!-- Biometric / Face ID -->
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-primary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="fingerprint">fingerprint</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Biometric / Face ID Login</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Secure access via device hardware key</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<!-- Cloud Backup -->
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="cloud_sync">cloud_sync</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Cloud Backup &amp; Sync</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Last synced today, 10:45 AM</p>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-full bg-surface-container-low text-primary font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-all duration-150 active:scale-95 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[16px]" data-icon="sync">sync</span>
+            Sync
+          </button>
+</div>
+<!-- Export Financial Ledger -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="file_download">file_download</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface font-semibold">Export Financial Ledger</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Download audit files (CSV, PDF, Excel)</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors duration-150" data-icon="arrow_forward">arrow_forward</span>
+</div>
+</div>
+</section>
+<!-- 5. APPEARANCE SYSTEM -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 rounded-3xl p-space-lg card-shadow border border-outline-variant/30 dark:border-slate-700 transition-colors duration-200">
+<h3 class="font-title-md text-title-md font-bold text-on-surface dark:text-white mb-3">Theme &amp; Display</h3>
+<div class="grid grid-cols-3 gap-2 p-1 bg-surface-container-low dark:bg-slate-700/50 rounded-2xl border border-outline-variant/20 dark:border-slate-600/50" id="theme-segmented-group">
+<button id="theme-btn-light" onclick="setThemeMode('light')" class="py-2.5 px-3 rounded-xl bg-surface-container-lowest text-primary font-label-md text-label-md font-bold card-shadow flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[18px]" data-icon="light_mode">light_mode</span>
+          Light
+        </button>
+<button id="theme-btn-dark" onclick="setThemeMode('dark')" class="py-2.5 px-3 rounded-xl text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium hover:text-on-surface dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[18px]" data-icon="dark_mode">dark_mode</span>
+          Dark
+        </button>
+<button id="theme-btn-system" onclick="setThemeMode('system')" class="py-2.5 px-3 rounded-xl text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium hover:text-on-surface dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings_brightness">settings_brightness</span>
+          System
+        </button>
+</div>
+</section>
+<!-- 6. ACCOUNT ACTIONS / DANGER ZONE -->
+<section class="pt-2 pb-6 space-y-3">
+<button class="w-full py-3.5 px-space-lg rounded-2xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg font-semibold border border-outline-variant/30 hover:bg-surface-container transition-all duration-150 flex items-center justify-between active:scale-[0.99] dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:hover:bg-slate-700/60">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="help_center">help_center</span>
+<span class="">Help &amp; AI Financial Concierge</span>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="w-full py-3.5 px-space-lg rounded-2xl bg-error-container/30 text-error font-label-lg text-label-lg font-semibold border border-error-container hover:bg-error-container/60 transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.99]">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span class="">Log Out from SPENDORA</span>
+</button>
+</section>
+</main>
+<!-- 7. DOCKED SIGNATURE BOTTOM NAVIGATION BAR (Anchored strictly to JSON token) -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto z-50 flex justify-around items-center px-6 py-3 bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/40 rounded-t-[24px] shadow-[0_-4px_20px_rgba(13,19,34,0.06)] dark:bg-slate-900/95 dark:border-slate-800">
+  <!-- 1. Home (Inactive) -->
+  <button aria-label="Home" class="p-2 text-on-surface hover:text-primary transition-colors duration-150 active:scale-90 flex items-center justify-center dark:text-slate-300 dark:hover:text-primary">
+    <span class="material-symbols-outlined text-[24px]" data-icon="home">home</span>
+  </button>
+  <!-- 2. History (Inactive) -->
+  <button aria-label="History" class="p-2 text-on-surface hover:text-primary transition-colors duration-150 active:scale-90 flex items-center justify-center dark:text-slate-300 dark:hover:text-primary">
+    <span class="material-symbols-outlined text-[24px]" data-icon="receipt_long">receipt_long</span>
+  </button>
+  <!-- 3. AI / Center Action -->
+  <button aria-label="AI Assist" class="-mt-6 p-3.5 rounded-full bg-gradient-to-tr from-primary to-secondary text-white shadow-[0_8px_24px_rgba(42,91,255,0.35)] flex items-center justify-center active:scale-90 transition-transform duration-150 ring-4 ring-surface-container-lowest">
+    <span class="material-symbols-outlined text-[26px] font-bold" data-icon="auto_awesome">auto_awesome</span>
+  </button>
+  <!-- 4. Analytics (Inactive) -->
+  <button aria-label="Analytics" class="p-2 text-on-surface hover:text-primary transition-colors duration-150 active:scale-90 flex items-center justify-center dark:text-slate-300 dark:hover:text-primary">
+    <span class="material-symbols-outlined text-[24px]" data-icon="bar_chart">bar_chart</span>
+  </button>
+  <!-- 5. Settings (Active) -->
+  <button aria-label="Settings" class="p-2 text-primary flex flex-col items-center justify-center active:scale-90 transition-transform duration-150">
+    <span class="material-symbols-outlined fill-icon text-[24px] text-primary" data-icon="settings" style="font-variation-settings: 'FILL' 1;">settings</span>
+    <span class="w-1.5 h-1.5 bg-primary rounded-full mt-1"></span>
+  </button>
+</nav><script id="theme-handler-script" class="">
+window.setThemeMode = function(mode) {
+  localStorage.setItem('theme', mode);
+  let isDark = false;
+  if (mode === 'dark') {
+    isDark = true;
+  } else if (mode === 'system') {
+    isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  if (isDark) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+
+  const activeClasses = ['bg-surface-container-lowest', 'dark:bg-slate-800', 'text-primary', 'font-bold', 'card-shadow'];
+  const inactiveClasses = ['text-on-surface-variant', 'dark:text-slate-300', 'font-medium'];
+
+  ['light', 'dark', 'system'].forEach(function(m) {
+    const btn = document.getElementById('theme-btn-' + m);
+    if (!btn) return;
+    if (m === mode) {
+      btn.classList.remove(...inactiveClasses);
+      btn.classList.add(...activeClasses);
+    } else {
+      btn.classList.remove(...activeClasses);
+      btn.classList.add(...inactiveClasses);
+    }
+  });
+};
+
+(function() {
+  const stored = localStorage.getItem('theme') || 'light';
+  window.setThemeMode(stored);
+})();
+</script>
+
+
+
+
+</body></html>

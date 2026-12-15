@@ -1,0 +1,162 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Gain &amp; Loss Calculator - ExpenseAI</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "primary-fixed": "#dde1ff",
+            "surface-container": "#eaedff",
+            "surface-tint": "#094af0",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-highest": "#dde2f7",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#747688",
+            "surface-bright": "#faf8ff",
+            "error-container": "#ffdad6",
+            "surface": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#ffebe7",
+            "on-background": "#151b2b",
+            "primary-container": "#2a5bff",
+            "on-secondary-fixed": "#25005a",
+            "on-surface-variant": "#434656",
+            "on-primary": "#ffffff",
+            "surface-dim": "#d4d9ef",
+            "secondary": "#712ae2",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#eaddff",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "on-primary-container": "#eeeeff",
+            "on-primary-fixed": "#001354",
+            "tertiary-container": "#ca3513",
+            "on-tertiary-fixed": "#3d0600",
+            "inverse-surface": "#2a3040",
+            "background": "#faf8ff",
+            "outline-variant": "#c4c5d9",
+            "primary": "#0041dc",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "inverse-primary": "#b8c4ff",
+            "surface-container-high": "#e2e7fd",
+            "surface-variant": "#dde2f7",
+            "on-secondary-container": "#fffbff",
+            "surface-container-low": "#f2f3ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#b8c4ff",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#0036bb",
+            "on-surface": "#151b2b",
+            "secondary-container": "#8a4cfc",
+            "tertiary": "#a41f00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin-sm": "1rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "display-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-sm": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "title-md": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-caps": ["11px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "800" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "letterSpacing": "0.005em", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 22px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      font-feature-settings: 'liga';
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Soft ambient card elevation */
+    .card-elevated {
+      box-shadow: 0 4px 20px -2px rgba(13, 19, 34, 0.04), 0 2px 6px -1px rgba(13, 19, 34, 0.02);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex justify-center antialiased dark:bg-slate-900 dark:text-slate-100">
+<!-- Mobile Frame Container (max-w-md viewport mimicking native mobile) -->
+<div class="w-full max-w-md min-h-screen flex flex-col bg-background pb-28 relative shadow-2xl dark:bg-slate-900 dark:text-slate-100"><header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md px-4 py-3.5 flex items-center justify-between border-b border-surface-container-highest/60"><div class="flex items-center gap-3"><button class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-container transition-colors text-on-surface"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="text-[18px] font-bold tracking-tight text-on-surface">&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Insights</h1></div><div class="flex items-center gap-2"><button class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container text-on-surface-variant transition-colors" onclick="document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light')"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button><button class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container text-on-surface-variant transition-colors relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 bg-tertiary rounded-full ring-2 ring-surface"></span></button></div></header><div class="rounded-full bg-[#EAEDFE] p-1 mx-4 my-3 flex items-center shadow-inner border border-indigo-100/60"><button class="bg-[#6B46C1] text-white font-semibold text-sm py-2 px-3 flex-1 text-center rounded-full shadow-md">Expense calculator</button><button class="text-slate-600 font-medium text-sm py-2 px-3 flex-1 text-center rounded-full hover:text-slate-900 transition-colors">Gain &amp; Loss</button></div><main class="px-4 flex flex-col gap-4 flex-1"><section class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="text-[11px] font-bold tracking-wider uppercase text-on-surface-variant">Date Window</span></div><span class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-surface-container text-primary">31 Days Selected</span></div><div class="grid grid-cols-2 gap-3 mb-3"><div class="bg-surface-container-low rounded-xl p-2.5 border border-surface-container dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"><span class="text-[11px] text-on-surface-variant font-medium block">Start Date</span><div class="flex items-center justify-between mt-1"><span class="text-sm font-semibold text-on-surface">01 Aug 2026</span><span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span></div></div><div class="bg-surface-container-low rounded-xl p-2.5 border border-surface-container dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"><span class="text-[11px] text-on-surface-variant font-medium block">End Date</span><div class="flex items-center justify-between mt-1"><span class="text-sm font-semibold text-on-surface">31 Aug 2026</span><span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span></div></div></div><div class="flex items-center gap-2"><button class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors text-center">This Month</button><button class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-primary text-on-primary shadow-sm text-center">Last Month (Active)</button><button class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors text-center">Last 90 Days</button></div></section><section class="bg-gradient-to-br from-white via-surface-bright to-surface-container-low rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm relative overflow-hidden dark:bg-slate-800 dark:border-slate-700"><div class="flex items-center justify-between mb-2"><span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Calculation Summary</span><div class="flex items-center gap-1 text-primary text-xs font-semibold"><span class="material-symbols-outlined text-[16px]">verified</span>Audited Ledger</div></div><div class="flex items-center justify-between mb-2"><h2 class="text-lg font-bold text-on-surface">Net Calculated Gain</h2><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60"><span class="material-symbols-outlined text-[14px]">trending_up</span>+35.1% Surplus</span></div><div class="mb-3"><div class="flex items-baseline gap-2"><span class="text-3xl font-extrabold tracking-tight text-on-surface">+₹17,550</span><span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">INR</span></div><p class="text-xs text-on-surface-variant mt-0.5">Saved <strong class="text-on-surface font-semibold">35.1%</strong> of total earnings during August 2026.</p></div><div class="grid grid-cols-2 gap-3 mb-4"><div class="bg-surface-container-low rounded-xl p-3 border border-surface-container"><div class="flex items-center gap-1.5 text-primary text-xs font-semibold mb-1"><span class="material-symbols-outlined text-[16px]">arrow_downward</span>Total Income</div><span class="text-base font-bold text-primary block">₹50,000</span><span class="text-[11px] text-on-surface-variant">100% Inflow</span></div><div class="bg-red-50/60 rounded-xl p-3 border border-red-100"><div class="flex items-center gap-1.5 text-tertiary-container text-xs font-semibold mb-1"><span class="material-symbols-outlined text-[16px]">arrow_upward</span>Total Expenses</div><span class="text-base font-bold text-tertiary-container block">₹32,450</span><span class="text-[11px] text-on-surface-variant">64.9% Outflow</span></div></div><div><div class="flex justify-between text-xs font-medium mb-1.5"><span class="text-on-surface font-semibold">Inflow Retained</span><span class="text-on-surface-variant">₹17,550 of ₹50,000</span></div><div class="w-full h-2.5 rounded-full bg-surface-container overflow-hidden flex"><div class="bg-primary h-full" style="width: 35.1%"></div><div class="bg-tertiary-container h-full" style="width: 64.9%"></div></div><div class="flex items-center justify-between text-[11px] text-on-surface-variant mt-2"><span class=""><span class="inline-block w-2 h-2 rounded-full bg-primary mr-1"></span>Surplus (35.1%)</span><span class=""><span class="inline-block w-2 h-2 rounded-full bg-tertiary-container mr-1"></span>Expended (64.9%)</span></div></div></section><section class="bg-secondary-fixed/30 border border-secondary/20 rounded-2xl p-3.5 flex items-start gap-3"><div class="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0 text-white shadow-sm"><span class="material-symbols-outlined text-[20px]">auto_awesome</span></div><div class="flex-1"><div class="flex items-center justify-between mb-0.5"><span class="text-[11px] font-bold text-secondary tracking-wider uppercase">SPENDORA AI PREDICT</span><span class="text-[11px] text-on-surface-variant">Just now</span></div><p class="text-xs text-on-surface leading-relaxed"><strong class="font-semibold">Vishnu</strong>, your net gain increased by <strong class="text-primary font-bold">₹4,200</strong> compared to July due to lower gadget purchases.</p></div></section><section class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm dark:bg-slate-800 dark:border-slate-700"><div class="flex items-center justify-between mb-2"><h3 class="text-base font-bold text-on-surface">Spending Breakdown</h3><a class="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5" href="#">View All <span class="material-symbols-outlined text-[14px]">chevron_right</span></a></div><p class="text-xs text-on-surface-variant mb-3">5 Active Outflow Categories</p><div class="w-full h-1.5 rounded-full flex gap-1 overflow-hidden mb-4"><div class="bg-primary flex-1 rounded-full"></div><div class="bg-[#ca3513] flex-1 rounded-full"></div><div class="bg-secondary flex-1 rounded-full"></div><div class="bg-sky-500 flex-1 rounded-full"></div><div class="bg-amber-500 flex-1 rounded-full"></div></div><div class="space-y-3.5"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">home</span></div><div><span class="text-sm font-bold text-on-surface block">Rent &amp; Housing</span><span class="text-[11px] text-on-surface-variant">37% of expenses • Fixed</span></div></div><div class="text-right"><span class="text-sm font-bold text-on-surface block">₹12,000</span><div class="w-16 h-1 rounded-full bg-surface-container mt-1 overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 37%"></div></div></div></div><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-red-100 text-tertiary-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">shopping_cart</span></div><div><span class="text-sm font-bold text-on-surface block">Food &amp; Groceries</span><span class="text-[11px] text-on-surface-variant">26% of expenses • Daily</span></div></div><div class="text-right"><span class="text-sm font-bold text-on-surface block">₹8,450</span><div class="w-16 h-1 rounded-full bg-surface-container mt-1 overflow-hidden"><div class="h-full bg-[#ca3513] rounded-full" style="width: 26%"></div></div></div></div><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">cloud</span></div><div><span class="text-sm font-bold text-on-surface block">Software &amp; Cloud</span><span class="text-[11px] text-on-surface-variant">14% of expenses • Subscriptions</span></div></div><div class="text-right"><span class="text-sm font-bold text-on-surface block">₹4,500</span><div class="w-16 h-1 rounded-full bg-surface-container mt-1 overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width: 14%"></div></div></div></div><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">directions_car</span></div><div><span class="text-sm font-bold text-on-surface block">Transportation</span><span class="text-[11px] text-on-surface-variant">11% of expenses • Cab &amp; Fuel</span></div></div><div class="text-right"><span class="text-sm font-bold text-on-surface block">₹3,500</span><div class="w-16 h-1 rounded-full bg-surface-container mt-1 overflow-hidden"><div class="h-full bg-sky-500 rounded-full" style="width: 11%"></div></div></div></div><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">movie</span></div><div><span class="text-sm font-bold text-on-surface block">Entertainment</span><span class="text-[11px] text-on-surface-variant">12% of expenses • Leisure</span></div></div><div class="text-right"><span class="text-sm font-bold text-on-surface block">₹4,000</span><div class="w-16 h-1 rounded-full bg-surface-container mt-1 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width: 12%"></div></div></div></div></div></section><div class="grid grid-cols-2 gap-3 pt-1"><button class="py-3 px-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest font-semibold text-sm text-on-surface flex items-center justify-center gap-2 hover:bg-surface-container transition-colors shadow-sm"><span class="material-symbols-outlined text-[18px]">download</span>Export Audit PDF</button><button class="py-3 px-4 rounded-xl bg-primary text-on-primary font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-primary/25 hover:bg-primary-container transition-colors"><span class="material-symbols-outlined text-[18px]">auto_graph</span>Simulate Scenario</button></div></main><nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto z-50 flex justify-around items-center px-6 py-3 bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/40 rounded-t-[24px] shadow-[0_-4px_20px_rgba(13,19,34,0.06)]"><button class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors py-1"><span class="material-symbols-outlined text-[24px]">home</span></button><button class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors py-1"><span class="material-symbols-outlined text-[24px]">receipt_long</span></button><button class="w-12 h-12 -mt-6 rounded-full bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center shadow-[0_8px_24px_rgba(42,91,255,0.35)] active:scale-95 transition-transform"><span class="material-symbols-outlined text-[24px]">auto_awesome</span></button><button class="flex flex-col items-center justify-center text-primary transition-colors py-1"><span class="material-symbols-outlined text-[24px]">bar_chart</span><span class="w-1.5 h-1.5 bg-primary rounded-full mt-1"></span></button><button class="flex flex-col items-center justify-center text-on-surface hover:text-primary transition-colors py-1"><span class="material-symbols-outlined text-[24px]">settings</span></button></nav></div>
+
+
+
+
+
+
+
+
+
+</body></html>

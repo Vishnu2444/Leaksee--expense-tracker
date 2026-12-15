@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dashboard - LEAKSEE Personal Finance</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#8a4cfc",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#fffbff",
+            "on-primary-fixed-variant": "#0036bb",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "inverse-surface": "#2a3040",
+            "on-primary-container": "#eeeeff",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-surface-variant": "#434656",
+            "background": "#faf8ff",
+            "secondary-fixed": "#eaddff",
+            "on-tertiary-container": "#ffebe7",
+            "error": "#ba1a1a",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c5d9",
+            "surface-container-highest": "#dde2f7",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-tint": "#094af0",
+            "surface-dim": "#d4d9ef",
+            "on-surface": "#151b2b",
+            "surface-container-high": "#e2e7fd",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001354",
+            "on-tertiary-fixed": "#3d0600",
+            "tertiary-container": "#ca3513",
+            "on-secondary-fixed": "#25005a",
+            "surface-container": "#eaedff",
+            "error-container": "#ffdad6",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "tertiary-fixed": "#ffdad2",
+            "outline": "#747688",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#a41f00",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde2f7",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "primary-fixed": "#dde1ff",
+            "inverse-primary": "#b8c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-sm": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          }
+        }
+      }
+    }
+</script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+  if (localStorage.getItem('leaksee_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-[#f6f8fc] dark:bg-slate-900 text-slate-900 dark:text-slate-100 antialiased min-h-screen flex justify-center selection:bg-indigo-600 selection:text-white transition-colors duration-200">
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-5 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-emerald-600 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2">
+  <span class="material-symbols-outlined text-[18px]">check_circle</span>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<!-- Mobile Frame Container -->
+<div class="w-full max-w-md bg-surface dark:bg-slate-900 min-h-screen flex flex-col relative pb-32 shadow-2xl overflow-x-hidden">
+
+<!-- Top Status / Header Area -->
+<header class="flex justify-between items-center w-full px-margin-sm pt-4 pb-2 z-40 fixed top-0 left-0 max-w-md mx-auto right-0 bg-surface/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-slate-800">
+<div>
+  <div class="flex items-center gap-1.5 mb-1">
+    <span class="material-symbols-outlined text-primary text-[18px] fill-icon">account_balance_wallet</span>
+    <span class="font-bold text-xs uppercase tracking-widest text-primary">LEAKSEE</span>
+  </div>
+  <div class="flex items-center gap-1.5">
+    <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface dark:text-slate-100 tracking-tight">Good Morning ☀️</h1>
+  </div>
+  <div class="flex flex-col mt-0.5">
+    <div class="flex items-center gap-1.5 font-label-lg text-label-lg font-bold text-on-surface dark:text-slate-100">
+      <span class="text-primary font-bold">Vishnu</span>
+      <span class="text-outline-variant/60">•</span>
+      <span class="font-medium text-on-surface-variant dark:text-slate-400 text-body-sm">Software Engineer</span>
+    </div>
+    <p class="font-label-md text-label-md text-outline dark:text-slate-400 font-medium mt-0.5">Today, April 24</p>
+  </div>
+</div>
+<div class="flex items-center gap-2">
+  <!-- Notifications Activity Icon -->
+  <a href="notifications.html" aria-label="Notifications" class="w-9 h-9 rounded-full bg-surface-container dark:bg-slate-800 dark:text-slate-100 flex items-center justify-center text-on-surface-variant hover:opacity-80 active:scale-95 transition-all duration-200 relative">
+    <span class="material-symbols-outlined text-[20px]">notifications</span>
+    <span class="w-2 h-2 rounded-full bg-tertiary-container absolute top-2 right-2 ring-2 ring-surface dark:ring-slate-800 animate-pulse"></span>
+  </a>
+
+  <!-- Theme Toggle Switch -->
+  <button aria-label="Toggle theme" class="w-9 h-9 rounded-full bg-surface-container dark:bg-slate-800 dark:text-slate-100 flex items-center justify-center text-on-surface-variant hover:opacity-80 active:scale-95 transition-all duration-200" id="theme-toggle">
+    <span class="material-symbols-outlined text-title-md" id="theme-icon">dark_mode</span>
+  </button>
+
+  <!-- User Portrait Avatar -> Settings -->
+  <a href="settings.html" aria-label="Settings Profile" class="relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-primary to-secondary cursor-pointer hover:opacity-80 active:scale-95 transition-all duration-200 shrink-0">
+    <div class="w-full h-full rounded-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white font-bold text-sm">
+      VV
+    </div>
+    <span class="absolute bottom-0 right-0 w-3 h-3 bg-secondary rounded-full border-2 border-surface dark:border-slate-800"></span>
+  </a>
+</div>
+</header>
+
+<!-- Main Content Canvas -->
+<main class="flex-1 px-4 flex flex-col gap-5 pt-28">
+
+<!-- Hero Card: Payment / Available Balance Card -->
+<section class="relative w-full rounded-[24px] p-6 text-on-primary shadow-[0_12px_32px_-4px_rgba(42,91,255,0.28)] overflow-hidden bg-gradient-to-br from-[#1E58FF] via-[#2A5BFF] to-[#0036bb] transition-transform active:scale-[0.99] duration-200">
+  <div class="absolute -right-8 -top-8 w-44 h-44 bg-surface-container-highest/20 rounded-full blur-2xl pointer-events-none"></div>
+  <div class="absolute -left-6 -bottom-6 w-36 h-36 bg-secondary/30 rounded-full blur-xl pointer-events-none"></div>
+  <div class="relative z-10 flex flex-col justify-between">
+    <div class="flex justify-between items-start">
+      <div>
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="font-bold text-xs uppercase tracking-widest text-primary-fixed">LEAKSEE CARD</span>
+          <button id="live-sync-badge" onclick="showToast('Ledger balance synchronized with live transactions.')" class="px-2 py-0.5 rounded-full bg-surface-container-lowest/20 backdrop-blur-md text-[10px] font-semibold text-on-primary uppercase tracking-wider flex items-center gap-1 hover:bg-surface-container-lowest/30 transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span> Live Sync
+          </button>
+        </div>
+        <span class="font-label-md text-label-md text-primary-fixed opacity-90 font-medium block">Real-time Balance</span>
+        <div class="font-display-sm text-display-sm font-bold tracking-tight text-on-primary mt-0.5" id="hero-balance">₹42,280</div>
+      </div>
+      <!-- Stylized Chip Icon -->
+      <div class="w-10 h-8 rounded-lg bg-gradient-to-tr from-[#f6d365] to-[#fda085] p-1 flex items-center justify-center shadow-inner opacity-95 shrink-0">
+        <div class="w-full h-full border border-on-tertiary/40 rounded flex items-center justify-center">
+          <span class="material-symbols-outlined text-on-primary text-[18px]">contactless</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Formula breakdown -->
+    <div class="mt-3 pt-2.5 border-t border-primary-fixed/20 flex flex-col gap-1">
+      <div class="flex items-center justify-between text-body-sm text-primary-fixed font-medium">
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-xs">sync_alt</span>
+          <span>Salary − Expenses</span>
+        </div>
+        <span class="text-xs font-semibold text-on-primary" id="hero-formula">₹66,280 − ₹24,000</span>
+      </div>
+      <p class="text-[10px] text-primary-fixed/80 font-medium">Real-time auto-deducted from monthly salary</p>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Action Pills Row -->
+<section class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+  <!-- + Add Expense -->
+  <button onclick="openAddExpenseModal()" class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-gradient-to-r from-[#FF5A36] to-[#E03E1A] text-on-tertiary shadow-[0_4px_16px_rgba(255,90,54,0.3)] hover:opacity-95 active:scale-95 transition-all duration-150 shrink-0">
+    <span class="material-symbols-outlined text-title-md">add_circle</span>
+    <span class="font-label-lg text-label-lg font-semibold">Add Expense</span>
+  </button>
+  <!-- Categories Pill -->
+  <button onclick="openCategoriesModal()" class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/60 dark:border-slate-700 text-on-surface dark:text-slate-100 shadow-[0_2px_8px_rgba(13,19,34,0.04)] hover:bg-surface-container-low active:scale-95 transition-all duration-150 shrink-0">
+    <span class="material-symbols-outlined text-primary text-title-md">dashboard_customize</span>
+    <span class="font-label-lg text-label-lg font-semibold">Categories</span>
+    <span class="w-4 h-4 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center text-[10px] font-bold ml-0.5">+</span>
+  </button>
+  <!-- Insights Pill -> Analytics -->
+  <a href="analytics_gain_loss.html" class="flex items-center gap-1.5 px-4 h-10 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/60 dark:border-slate-700 text-on-surface dark:text-slate-100 shadow-[0_2px_8px_rgba(13,19,34,0.04)] hover:bg-surface-container-low active:scale-95 transition-all duration-150 shrink-0">
+    <span class="material-symbols-outlined text-secondary text-title-md">trending_up</span>
+    <span class="font-label-lg text-label-lg font-semibold">Analytics</span>
+  </a>
+</section>
+
+<!-- Section 1: Spending Breakdown Card with SVG Donut Chart -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 rounded-[24px] p-5 border border-outline-variant/40 dark:border-slate-700 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)]">
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-slate-100 font-bold">Spending Breakdown</h2>
+    <a href="analytics_gain_loss.html" class="font-label-md text-label-md text-primary font-semibold hover:underline">Monthly</a>
+  </div>
+  <div class="grid grid-cols-12 items-center gap-2">
+    <!-- Breakdown Legend Column -->
+    <div class="col-span-7 flex flex-col gap-2.5">
+      <div class="flex justify-between items-center text-on-surface-variant dark:text-slate-400 font-label-md text-label-md pb-1 border-b border-outline-variant/30 dark:border-slate-700">
+        <span class="font-semibold text-outline dark:text-slate-400">Label</span>
+        <span class="font-semibold text-outline dark:text-slate-400">Amount</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#FF5A36]"></span>
+          <span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Lunch</span>
+        </div>
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹350</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#712AE2]"></span>
+          <span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Uber</span>
+        </div>
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹180</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#FF7A5C]"></span>
+          <span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Groceries</span>
+        </div>
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹550</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#0041DC]"></span>
+          <span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">Cloud / Tech</span>
+        </div>
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹1,200</span>
+      </div>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
+          <span class="font-body-md text-body-md text-on-surface dark:text-slate-100 font-medium">CNG &amp; Gas</span>
+        </div>
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold">₹150</span>
+      </div>
+    </div>
+    <!-- Multi-colored SVG Donut Chart -->
+    <div class="col-span-5 flex flex-col items-center justify-center relative">
+      <svg class="w-36 h-36 -rotate-90 transform drop-shadow-sm" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" fill="transparent" r="38" stroke="#0041DC" stroke-dasharray="95.5 238.7" stroke-dashoffset="0" stroke-linecap="round" stroke-width="16"></circle>
+        <circle cx="50" cy="50" fill="transparent" r="38" stroke="#FF7A5C" stroke-dasharray="59.7 238.7" stroke-dashoffset="-95.5" stroke-linecap="round" stroke-width="16"></circle>
+        <circle cx="50" cy="50" fill="transparent" r="38" stroke="#712AE2" stroke-dasharray="35.8 238.7" stroke-dashoffset="-155.2" stroke-linecap="round" stroke-width="16"></circle>
+        <circle cx="50" cy="50" fill="transparent" r="38" stroke="#10B981" stroke-dasharray="23.8 238.7" stroke-dashoffset="-191.0" stroke-linecap="round" stroke-width="16"></circle>
+        <circle cx="50" cy="50" fill="transparent" r="38" stroke="#FF5A36" stroke-dasharray="23.8 238.7" stroke-dashoffset="-214.8" stroke-linecap="round" stroke-width="16"></circle>
+      </svg>
+      <div class="absolute flex flex-col items-center justify-center pointer-events-none">
+        <span class="text-[10px] text-outline dark:text-slate-400 font-bold uppercase tracking-wider">Total</span>
+        <span class="font-title-md text-title-md font-bold text-on-surface dark:text-slate-100">₹24k</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Recent Expenses Feed -->
+<section class="bg-surface-container-lowest dark:bg-slate-800 rounded-[24px] p-5 border border-outline-variant/40 dark:border-slate-700 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)]">
+  <div class="flex justify-between items-center mb-3">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-slate-100 font-bold">Recent Expenses</h2>
+    <a class="font-label-md text-label-md text-tertiary-container font-semibold flex items-center hover:opacity-80 transition-opacity" href="expenses.html">
+      View All <span class="material-symbols-outlined text-sm ml-0.5">chevron_right</span>
+    </a>
+  </div>
+  <div class="flex flex-col divide-y divide-outline-variant/30 dark:divide-slate-700" id="recent-expenses-list">
+    <!-- Item 1: Lunch -->
+    <div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#8a4cfc]/15 text-[#712ae2] flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px] fill-icon">restaurant</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Lunch</span>
+          <span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 12:30 PM</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹350</span>
+        <span class="font-label-caps text-label-caps text-tertiary-container font-semibold">Food &amp; Drink</span>
+      </div>
+    </div>
+    <!-- Item 2: Uber -->
+    <div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#10b981]/15 text-[#059669] flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px] fill-icon">directions_car</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Uber</span>
+          <span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 9:15 AM</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹180</span>
+        <span class="font-label-caps text-label-caps text-[#059669] font-semibold">Transport</span>
+      </div>
+    </div>
+    <!-- Item 3: Groceries -->
+    <div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#ca3513]/15 text-[#ca3513] flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px] fill-icon">shopping_cart</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">Groceries</span>
+          <span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹550</span>
+        <span class="font-label-caps text-label-caps text-tertiary font-semibold">Market</span>
+      </div>
+    </div>
+    <!-- Item 4: CNG Fuel -->
+    <div class="flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px] fill-icon">local_gas_station</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">CNG Fuel</span>
+          <span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday, 11:50 AM</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹150</span>
+        <span class="font-label-caps text-label-caps text-primary font-semibold">Automotive</span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 dark:bg-slate-800/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-700 rounded-t-[28px] shadow-[0_-4px_24px_rgba(15,23,42,0.06)] px-6 py-3 flex items-center justify-between z-50">
+  <!-- Slot 1: Home (Active) -->
+  <a href="dashboard.html" aria-label="Home" class="flex flex-col items-center justify-center text-blue-600 dark:text-blue-400 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px] fill-icon">home</span>
+    <span class="w-1.5 h-1.5 bg-blue-600 dark:bg-blue-400 rounded-full mx-auto mt-1"></span>
+  </a>
+  <!-- Slot 2: Expenses / History -->
+  <a href="expenses.html" aria-label="Receipts" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+  </a>
+  <!-- Slot 3: Center Floating Action Button (AI Assist) -->
+  <div class="-mt-6">
+    <a href="assistant.html" aria-label="AI Assistant" class="w-13 h-13 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white p-3.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center transform hover:opacity-95 active:scale-95 transition-transform duration-200">
+      <span class="material-symbols-outlined text-[26px] text-white fill-icon">auto_awesome</span>
+    </a>
+  </div>
+  <!-- Slot 4: Analytics -->
+  <a href="analytics_gain_loss.html" aria-label="Analytics" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">bar_chart</span>
+  </a>
+  <!-- Slot 5: Settings -->
+  <a href="settings.html" aria-label="Settings" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">settings</span>
+  </a>
+</nav>
+
+</div>
+
+<!-- Interactive Add Expense Modal Dialog -->
+<div id="add-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg text-slate-900 dark:text-white">Add Expense</h3>
+      <button onclick="closeAddExpenseModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <form id="add-expense-form" onsubmit="handleCreateExpense(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Title / Merchant</label>
+        <input id="exp-title" type="text" placeholder="e.g. Starbucks Coffee" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Amount (₹)</label>
+        <input id="exp-amount" type="number" step="1" placeholder="350" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Category</label>
+        <select id="exp-category" class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20">
+          <option value="Food & Drink">Food &amp; Drink</option>
+          <option value="Transport">Transport</option>
+          <option value="Groceries">Groceries</option>
+          <option value="Cloud / Tech">Cloud / Tech</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Shopping">Shopping</option>
+        </select>
+      </div>
+      <div class="pt-2 flex items-center gap-3">
+        <button type="button" onclick="closeAddExpenseModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-white font-semibold text-sm shadow-md">Save Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Interactive Categories Modal Dialog -->
+<div id="cat-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-lg text-slate-900 dark:text-white">Active Categories</h3>
+      <button onclick="closeCategoriesModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center material-symbols-outlined text-[18px]">restaurant</span>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white">Food &amp; Dining</span>
+        </div>
+        <span class="text-xs font-bold text-primary">₹8,450 spent</span>
+      </div>
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center material-symbols-outlined text-[18px]">directions_car</span>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white">Transportation</span>
+        </div>
+        <span class="text-xs font-bold text-primary">₹3,500 spent</span>
+      </div>
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center material-symbols-outlined text-[18px]">cloud</span>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white">Software &amp; Tech</span>
+        </div>
+        <span class="text-xs font-bold text-primary">₹4,500 spent</span>
+      </div>
+      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center material-symbols-outlined text-[18px]">shopping_cart</span>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white">Groceries</span>
+        </div>
+        <span class="text-xs font-bold text-primary">₹5,200 spent</span>
+      </div>
+    </div>
+    <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+      <button onclick="closeCategoriesModal()" class="w-full py-2.5 rounded-xl bg-primary text-white font-semibold text-sm">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme Logic
+const themeToggle = document.getElementById('theme-toggle');
+const themeIcon = document.getElementById('theme-icon');
+function syncTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+}
+syncTheme();
+themeToggle.addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  const isDark = document.documentElement.classList.contains('dark');
+  localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+  syncTheme();
+});
+
+// Toast Utility
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  toastMsg.textContent = msg;
+  toast.classList.remove('-translate-y-16', 'opacity-0');
+  toast.classList.add('translate-y-0', 'opacity-100');
+  setTimeout(() => {
+    toast.classList.remove('translate-y-0', 'opacity-100');
+    toast.classList.add('-translate-y-16', 'opacity-0');
+  }, 2400);
+}
+
+// Modals
+function openAddExpenseModal() {
+  document.getElementById('add-modal').classList.remove('hidden');
+  document.getElementById('add-modal').classList.add('flex');
+}
+function closeAddExpenseModal() {
+  document.getElementById('add-modal').classList.add('hidden');
+  document.getElementById('add-modal').classList.remove('flex');
+}
+function openCategoriesModal() {
+  document.getElementById('cat-modal').classList.remove('hidden');
+  document.getElementById('cat-modal').classList.add('flex');
+}
+function closeCategoriesModal() {
+  document.getElementById('cat-modal').classList.add('hidden');
+  document.getElementById('cat-modal').classList.remove('flex');
+}
+
+// Add Expense Handler
+function handleCreateExpense(e) {
+  e.preventDefault();
+  const title = document.getElementById('exp-title').value.trim();
+  const amount = parseInt(document.getElementById('exp-amount').value, 10);
+  const category = document.getElementById('exp-category').value;
+
+  if (!title || isNaN(amount)) return;
+
+  // Prepend to recent expenses
+  const list = document.getElementById('recent-expenses-list');
+  const newItem = document.createElement('div');
+  newItem.className = 'flex items-center justify-between py-3 group cursor-pointer hover:bg-surface-container-low/50 dark:hover:bg-slate-700/50 -mx-2 px-2 rounded-xl transition-colors';
+  newItem.innerHTML = `
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px] fill-icon">receipt</span>
+      </div>
+      <div class="flex flex-col">
+        <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-semibold group-hover:text-primary transition-colors">${title}</span>
+        <span class="font-body-sm text-body-sm text-outline dark:text-slate-400">Just now</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <span class="font-title-md text-title-md text-on-surface dark:text-slate-100 font-bold block">₹${amount}</span>
+      <span class="font-label-caps text-label-caps text-primary font-semibold">${category}</span>
+    </div>
+  `;
+  list.insertBefore(newItem, list.firstChild);
+
+  // Update hero balance
+  const currentBalance = 42280 - amount;
+  document.getElementById('hero-balance').textContent = `₹${currentBalance.toLocaleString('en-IN')}`;
+  document.getElementById('hero-formula').textContent = `₹66,280 − ₹${(24000 + amount).toLocaleString('en-IN')}`;
+
+  closeAddExpenseModal();
+  document.getElementById('add-expense-form').reset();
+  showToast(`Added ₹${amount} for ${title}!`);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+
+<html class="" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Spendora AI Concierge</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#00a572",
+            "primary-container": "#8083ff",
+            "on-secondary-fixed": "#002113",
+            "on-secondary-fixed-variant": "#005236",
+            "on-tertiary": "#67001b",
+            "surface-dim": "#0f131d",
+            "on-secondary-container": "#00311f",
+            "surface-bright": "#353944",
+            "primary": "#c0c1ff",
+            "error-container": "#93000a",
+            "surface-container-low": "#171b26",
+            "primary-fixed": "#e1e0ff",
+            "on-tertiary-fixed-variant": "#92002a",
+            "outline-variant": "#464554",
+            "inverse-primary": "#494bd6",
+            "on-surface-variant": "#c7c4d7",
+            "primary-fixed-dim": "#c0c1ff",
+            "tertiary": "#ffb2b7",
+            "on-tertiary-container": "#5b0017",
+            "on-secondary": "#003824",
+            "tertiary-container": "#ff516a",
+            "on-primary-container": "#0d0096",
+            "on-background": "#dfe2f1",
+            "inverse-on-surface": "#2c303b",
+            "on-error-container": "#ffdad6",
+            "surface-container-highest": "#313540",
+            "surface-container-high": "#262a35",
+            "on-primary-fixed": "#07006c",
+            "secondary": "#4edea3",
+            "error": "#ffb4ab",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "on-surface": "#dfe2f1",
+            "on-error": "#690005",
+            "surface-tint": "#c0c1ff",
+            "on-primary": "#1000a9",
+            "surface-container": "#1c1f2a",
+            "tertiary-fixed": "#ffdadb",
+            "outline": "#908fa0",
+            "secondary-fixed": "#6ffbbe",
+            "on-tertiary-fixed": "#40000d",
+            "background": "#0f131d",
+            "surface-container-lowest": "#0a0e18",
+            "surface-variant": "#313540",
+            "inverse-surface": "#dfe2f1",
+            "secondary-fixed-dim": "#4edea3",
+            "surface": "#0f131d",
+            "tertiary-fixed-dim": "#ffb2b7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "currency-display": ["Plus Jakarta Sans"],
+            "currency-stat": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "currency-display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "currency-stat": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex justify-center selection:bg-primary-container selection:text-on-primary-container transition-colors duration-200">
+<!-- Mobile Device Shell Frame -->
+<div class="w-full max-w-md min-h-screen bg-surface-dim dark:bg-background relative flex flex-col pb-36 shadow-2xl transition-colors duration-300">
+<!-- Top App Bar (Shared Components Anchor with Injected Styles) -->
+<header class="sticky top-0 z-40 flex items-center justify-between px-margin py-3 w-full bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/25">
+<div class="flex items-center gap-2">
+<button aria-label="Go Back" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high/50 transition-colors active:scale-95 duration-150">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="text-headline-sm font-headline-sm font-bold tracking-tight text-on-surface">SPENDORA</span>
+<span class="text-label-sm font-label-sm bg-primary/15 text-primary px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold">AI</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+<span class="text-[10px] font-label-sm text-secondary tracking-wide uppercase font-semibold">ONLINE</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Toggle Theme" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high/50 transition-colors active:scale-95 duration-150" id="themeToggleBtn" title="Toggle Light/Dark Theme">
+<span class="material-symbols-outlined text-[20px]" id="themeIcon">light_mode</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high/50 transition-colors active:scale-95 duration-150 relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-tertiary-container ring-1 ring-surface-container-lowest"></span>
+</button>
+<div class="w-8 h-8 rounded-full overflow-hidden ring-1 ring-primary/40 ml-1 relative">
+<img alt="Portrait of Vishnu" class="w-full h-full object-cover" data-alt="Close up professional portrait of Vishnu a smart South Asian financial technology professional in modern dark navy blazer with soft ambient studio lighting against a minimal slate background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0EquVe1I05rBEmwURaKMjc0KFsDoWPXc5qUNdzHAzLb_YI36pN2I4w8LS7D4YKAj0pWP7933no80r3mFZnegB-OpGm--5NvEr88bzxat9bv2-Gx0W6qBptLNfdLF7GprNgeRJN9ZQQYEzJHoOtCPEzombOBzeQL8sIBjvZPsXZa7ZTMY_B1FvJOzFS5iQMctGtHtJXwgJtPuY7eoKR3dEovkHjzs4fmFKkrF7aYAKIhgh9hLwDVkKUQ"/>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Content Canvas -->
+<main class="flex-1 px-4 pt-4 flex flex-col gap-4"><!-- AI Status & Balance Orb Hero Card -->
+<section class="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/20 shadow-md">
+<div class="absolute -top-12 -right-12 w-36 h-36 bg-primary/15 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-10 -left-10 w-32 h-32 bg-secondary/15 rounded-full blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex items-start justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div>
+<p class="text-label-md font-label-md text-on-surface-variant font-medium">Intelligent Concierge</p>
+<h2 class="text-headline-sm font-headline-sm text-on-surface font-bold">Good morning, Vishnu!</h2>
+</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-surface-container-high border border-outline-variant/25 text-on-surface-variant flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[13px] text-secondary">verified</span> Realtime
+</span>
+</div>
+<p class="mt-2.5 text-body-sm font-body-sm text-on-surface-variant leading-relaxed">
+I've analyzed your cash flow for August 2026. Runway looks solid with positive cash delta.
+</p>
+<!-- KPI Metrics Grid -->
+<div class="mt-3.5 grid grid-cols-2 gap-2.5">
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/15 flex flex-col">
+<span class="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Projected Surplus</span>
+<div class="flex items-center gap-1.5 mt-1">
+<span class="text-headline-sm font-headline-sm text-secondary font-bold">+₹17,550</span>
+<span class="text-[11px] font-label-sm text-secondary bg-secondary/15 px-1.5 py-0.5 rounded font-semibold">+35.1%</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/15 flex flex-col">
+<span class="text-[10px] font-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Burn Status</span>
+<div class="flex items-center gap-1.5 mt-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-semibold">Normal</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant font-medium">₹1,180/day</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Proactive AI Insights Horizon Carousel -->
+<section class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[19px]">psychology</span>
+<h3 class="text-headline-sm font-headline-sm text-on-surface font-bold">Proactive Insights</h3>
+</div>
+<span class="text-label-md font-label-md text-primary font-bold">3 New Alerts</span>
+</div>
+<!-- Snap Carousel Container -->
+<div class="flex gap-3 overflow-x-auto no-scrollbar py-1 -mx-4 px-4 snap-x snap-mandatory">
+<!-- Card 1: Uber Spikes -->
+<article class="min-w-[270px] max-w-[280px] snap-center rounded-2xl bg-surface-container-lowest p-3.5 border border-outline-variant/25 flex flex-col justify-between shadow-sm hover:border-primary/50 transition-colors">
+<div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-tertiary/15 text-tertiary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">trending_up</span> Smart Anomaly
+</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">2h ago</span>
+</div>
+<h4 class="mt-2 text-body-md font-bold text-on-surface">Uber spends spiked 28%</h4>
+<p class="mt-1 text-body-sm font-body-sm text-on-surface-variant">
+₹1,450 this week vs ₹1,130 avg. Want to set a weekly cab budget cap?
+</p>
+</div>
+<div class="mt-3 flex items-center gap-2 pt-2.5 border-t border-outline-variant/15">
+<button class="flex-1 py-1.5 px-2.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary text-label-md font-label-md font-bold transition-colors active:scale-95 text-center">
+Set Cap ₹1,200
+</button>
+<button class="py-1.5 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant text-label-md font-label-md transition-colors active:scale-95">
+Dismiss
+</button>
+</div>
+</article>
+<!-- Card 2: Tax Deductions -->
+<article class="min-w-[270px] max-w-[280px] snap-center rounded-2xl bg-surface-container-lowest p-3.5 border border-outline-variant/25 flex flex-col justify-between shadow-sm hover:border-primary/50 transition-colors">
+<div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-secondary/15 text-secondary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">receipt</span> Tax Advantage
+</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">5h ago</span>
+</div>
+<h4 class="mt-2 text-body-md font-bold text-on-surface">Deduction Detected</h4>
+<p class="mt-1 text-body-sm font-body-sm text-on-surface-variant">
+3 gadget &amp; cloud software invoices (₹5,700) qualify for Section 80C write-offs.
+</p>
+</div>
+<div class="mt-3 flex items-center gap-2 pt-2.5 border-t border-outline-variant/15">
+<button class="flex-1 py-1.5 px-2.5 rounded-lg bg-secondary hover:opacity-90 text-on-secondary font-bold text-label-md font-label-md transition-all active:scale-95 text-center shadow-sm">
+Auto-Tag Now
+</button>
+<button class="py-1.5 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant text-label-md font-label-md transition-colors">
+Inspect
+</button>
+</div>
+</article>
+<!-- Card 3: Salary Allocation -->
+<article class="min-w-[270px] max-w-[280px] snap-center rounded-2xl bg-surface-container-lowest p-3.5 border border-outline-variant/25 flex flex-col justify-between shadow-sm hover:border-primary/50 transition-colors">
+<div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-primary/15 text-primary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">savings</span> Plan Ahead
+</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Yesterday</span>
+</div>
+<h4 class="mt-2 text-body-md font-bold text-on-surface">Salary Expected Sept 1</h4>
+<p class="mt-1 text-body-sm font-body-sm text-on-surface-variant">
+₹50,000 inflow planned. Suggested split: 50% Needs, 30% Savings, 20% Wants.
+</p>
+</div>
+<div class="mt-3 flex items-center gap-2 pt-2.5 border-t border-outline-variant/15">
+<button class="flex-1 py-1.5 px-2.5 rounded-lg bg-primary text-on-primary font-bold text-label-md font-label-md transition-all active:scale-95 text-center shadow-sm">
+Review Split
+</button>
+</div>
+</article>
+</div>
+</section>
+<!-- Conversational Transcript Flow -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-sm font-headline-sm text-on-surface font-bold">Recent Query</h3>
+<span class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1 font-medium">
+<span class="material-symbols-outlined text-[14px]">lock</span> Encrypted Vault
+</span>
+</div>
+<!-- User Message Bubble -->
+<div class="flex justify-end">
+<div class="max-w-[82%] bg-primary text-on-primary rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-sm">
+<p class="text-body-md font-body-md font-medium text-on-primary">How much did I spend on dining out this month?</p>
+<div class="text-right mt-1">
+<span class="text-[10px] opacity-75 font-medium">10:42 AM</span>
+</div>
+</div>
+</div>
+<!-- Spendora AI Response Card -->
+<div class="flex items-start gap-2.5 max-w-[96%]">
+<div class="w-8 h-8 rounded-full bg-primary/15 flex-shrink-0 flex items-center justify-center text-primary mt-1 ring-1 ring-primary/40 shadow-sm">
+<span class="material-symbols-outlined text-[17px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl rounded-tl-sm p-4 border border-outline-variant/25 shadow-md flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md font-bold text-primary">Spendora Intelligence</span>
+<span class="text-[10px] text-on-surface-variant font-label-sm font-medium">10:42 AM</span>
+</div>
+<p class="text-body-md font-body-md text-on-surface leading-normal">
+You spent <strong class="text-on-surface font-bold text-[16px]">₹4,850</strong> across 12 meals this August. That is <span class="text-secondary font-bold">15% lower</span> than last month!
+</p>
+<!-- Mini Breakdown Card -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/15 flex flex-col gap-2">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-on-surface-variant flex items-center gap-1.5 font-medium">
+<span class="w-2 h-2 rounded-full bg-primary"></span> Top Merchant
+</span>
+<span class="text-on-surface font-bold">Third Wave Coffee (₹1,200)</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-on-surface-variant flex items-center gap-1.5 font-medium">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> Meal Average
+</span>
+<span class="text-on-surface font-bold">₹404 / order</span>
+</div>
+<!-- Mini Progress Meter -->
+<div class="w-full bg-surface-container-high rounded-full h-2 mt-1 overflow-hidden">
+<div class="bg-secondary h-2 rounded-full" style="width: 65%"></div>
+</div>
+<div class="flex justify-between text-[11px] text-on-surface-variant font-label-sm font-medium">
+<span>₹4,850 used</span>
+<span>Monthly Cap: ₹7,500</span>
+</div>
+</div>
+<!-- Quick Follow-up Action Trigger -->
+<div class="flex items-center gap-2">
+<button class="text-label-sm font-label-sm text-primary font-bold flex items-center gap-1 hover:underline active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[15px]">receipt_long</span> Show full itemized list
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Suggested Quick Prompts -->
+<section class="flex flex-col gap-2 mt-1">
+<span class="text-label-md font-label-md text-on-surface-variant font-semibold">Recommended Inquiries</span>
+<div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant/30 text-body-sm font-body-sm text-on-surface flex items-center gap-1.5 active:scale-95 transition-all shadow-sm">
+<span>💰</span> Forecast month-end savings
+</button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant/30 text-body-sm font-body-sm text-on-surface flex items-center gap-1.5 active:scale-95 transition-all shadow-sm">
+<span>⚡</span> Find recurring subscriptions
+</button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant/30 text-body-sm font-body-sm text-on-surface flex items-center gap-1.5 active:scale-95 transition-all shadow-sm">
+<span>📊</span> Tech peer benchmarks
+</button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant/30 text-body-sm font-body-sm text-on-surface flex items-center gap-1.5 active:scale-95 transition-all shadow-sm">
+<span>🧾</span> Scan bill or receipt
+</button>
+</div>
+</section></main>
+<!-- Floating Interactive AI Query Input Bar -->
+<div class="fixed bottom-[74px] left-0 right-0 max-w-md mx-auto px-4 z-40 pointer-events-none">
+<div class="pointer-events-auto bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant/30 rounded-2xl p-1.5 shadow-xl flex items-center gap-2">
+<button aria-label="Attach File or Receipt" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[19px]">attach_file</span>
+</button>
+<input class="flex-1 bg-transparent border-none text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0 p-1" id="aiInput" placeholder="Ask Spendora AI or log an expense..." type="text"/>
+<button aria-label="Voice Query" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[19px]">mic</span>
+</button>
+<button aria-label="Send Query" class="w-9 h-9 rounded-xl bg-primary hover:opacity-90 text-on-primary flex items-center justify-center shadow-md active:scale-90 transition-transform duration-150" id="sendBtn">
+<span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+</button>
+</div>
+</div>
+<!-- BottomNavBar (Shared Components JSON Anchor) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex items-center justify-around px-2 pt-2 pb-safe border-t border-outline-variant/20 bg-surface-container-lowest/95 backdrop-blur-md max-w-md mx-auto right-0 shadow-lg">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="text-label-sm font-label-sm mt-0.5 font-medium">Home</span>
+</a>
+<!-- History -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+<span class="text-label-sm font-label-sm mt-0.5 font-medium">History</span>
+</a>
+<!-- AI Log (ACTIVE NAVIGATION - Primary Destination with Highlighted Aura) -->
+<a class="flex flex-col items-center justify-center text-primary font-semibold p-1 active:scale-90 transition-transform duration-200 relative -top-3" href="#">
+<div class="w-13 h-13 p-2.5 rounded-full bg-gradient-to-tr from-inverse-primary via-primary to-secondary shadow-lg ring-4 ring-surface-container-lowest flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<span class="text-label-sm font-label-sm text-primary font-bold mt-0.5">AI Log</span>
+</a>
+<!-- Analytics -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">insert_chart</span>
+<span class="text-label-sm font-label-sm mt-0.5 font-medium">Analytics</span>
+</a>
+<!-- Settings -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-1 hover:text-on-surface transition-colors active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined text-[22px]">settings</span>
+<span class="text-label-sm font-label-sm mt-0.5 font-medium">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Realtime Light / Dark Theme Switching Logic -->
+<script>
+    const themeBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const htmlTag = document.documentElement;
+
+    themeBtn.addEventListener('click', () => {
+      if (htmlTag.classList.contains('dark')) {
+        htmlTag.classList.remove('dark');
+        themeIcon.textContent = 'light_mode';
+      } else {
+        htmlTag.classList.add('dark');
+        themeIcon.textContent = 'dark_mode';
+      }
+    });
+
+    // Micro-interaction for prompt chips click
+    document.querySelectorAll('button').forEach(btn => {
+      if (btn.textContent.includes('Forecast') || btn.textContent.includes('subscriptions') || btn.textContent.includes('benchmarks') || btn.textContent.includes('receipt')) {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('aiInput');
+          input.value = btn.innerText.replace(/^[^\w]+/, '').trim();
+          input.focus();
+        });
+      }
+    });
+
+    // Send button feedback
+    const sendBtn = document.getElementById('sendBtn');
+    const aiInput = document.getElementById('aiInput');
+    sendBtn.addEventListener('click', () => {
+      if (aiInput.value.trim().length > 0) {
+        aiInput.value = '';
+        aiInput.placeholder = 'Analyzing with Spendora AI...';
+        setTimeout(() => {
+          aiInput.placeholder = 'Ask Spendora AI or log an expense...';
+        }, 1500);
+      }
+    });
+  </script>
+</body></html>

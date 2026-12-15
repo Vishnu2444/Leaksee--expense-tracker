@@ -55,7 +55,7 @@ from database.database import init_db
 from database.models import Transaction
 from screens.analytics.analytics_screen import AnalyticsView
 from screens.assistant.assistant_screen import AssistantView
-from screens.auth.auth_dialog import handle_oauth_route
+from screens.auth.auth_dialog import handle_oauth_route, set_account_change_hook
 from screens.dashboard.dashboard_screen import DashboardView
 from screens.onboarding.welcome_screen import WelcomeView
 from screens.personalization.personalization_screen import PersonalizationView
@@ -82,6 +82,17 @@ def main(page: ft.Page) -> None:
     page.title = "LEAKSEE — Intelligent Financial AI"
     page.padding = 0
     page.spacing = 0
+
+    try:
+        url_launcher = ft.UrlLauncher()
+        file_picker = ft.FilePicker()
+        if hasattr(page, "services") and isinstance(page.services, list):
+            page.services.append(url_launcher)
+            page.services.append(file_picker)
+        setattr(page, "_leaksee_url_launcher", url_launcher)
+        setattr(page, "_leaksee_file_picker", file_picker)
+    except Exception:
+        pass
 
     def _on_route_change(e=None) -> None:
         route = getattr(e, "route", None) or getattr(page, "route", "") or ""
@@ -164,6 +175,8 @@ def main(page: ft.Page) -> None:
     current_tab = [0]
     dock_slot_controls = []
 
+    dock_slot_containers = []
+
     def _get_dock_colors():
         c = theme_manager.get_colors()
         active_col = c["primary"]
@@ -178,10 +191,16 @@ def main(page: ft.Page) -> None:
         stitch_dock.bgcolor = bg_col
         stitch_dock.border = ft.Border.only(top=ft.BorderSide(1, border_col))
         for idx, (icon_ctrl, dot_ctrl) in enumerate(dock_slot_controls):
+            is_active = (idx == cur)
             if icon_ctrl is not None:
-                is_active = (idx == cur)
                 icon_ctrl.color = active_col if is_active else inactive_col
+            if dot_ctrl is not None:
                 dot_ctrl.bgcolor = active_col if is_active else "transparent"
+            if idx < len(dock_slot_containers):
+                slot_box = dock_slot_containers[idx]
+                slot_box.bgcolor = ft.Colors.with_opacity(0.12, active_col) if is_active else "transparent"
+                slot_box.ink_color = ft.Colors.with_opacity(0.18, active_col)
+                setattr(slot_box, "_compat_base_bg", slot_box.bgcolor)
         try:
             stitch_dock.update()
         except Exception:
@@ -199,10 +218,14 @@ def main(page: ft.Page) -> None:
             margin=ft.Margin(top=2, left=0, right=0, bottom=0),
         )
         dock_slot_controls.append((icon_ctrl, dot_ctrl))
-        return ft.Container(
+        slot_box = ft.Container(
+            expand=True,
             ink=True,
+            ink_color=ft.Colors.with_opacity(0.18, active_col),
+            bgcolor=ft.Colors.with_opacity(0.12, active_col) if is_active else "transparent",
             border_radius=16,
-            padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+            padding=ft.Padding.symmetric(horizontal=6, vertical=8),
+            alignment=ft.Alignment.CENTER,
             tooltip=tooltip_str,
             on_click=lambda e, i=idx: _switch_tab(i),
             content=ft.Column(
@@ -213,37 +236,13 @@ def main(page: ft.Page) -> None:
                 controls=[icon_ctrl, dot_ctrl],
             ),
         )
+        dock_slot_containers.append(slot_box)
+        return slot_box
 
-    # Slots 0 and 1
+    # All 5 dock slots aligned uniformly on one centered horizontal baseline
     slot_0 = _build_dock_slot(0, ft.Icons.HOME, "Home")
     slot_1 = _build_dock_slot(1, ft.Icons.RECEIPT_LONG, "History")
-
-    # Slot 2: Center Elevated Subscriptions Tab Action Button
-    dock_slot_controls.append((None, None))
-    slot_2_sub = ft.Container(
-        margin=ft.Margin(top=-22, left=0, right=0, bottom=0),
-        width=52,
-        height=52,
-        border_radius=26,
-        gradient=ft.LinearGradient(
-            begin=ft.Alignment.TOP_LEFT,
-            end=ft.Alignment.BOTTOM_RIGHT,
-            colors=["#1E58FF", "#712AE2"],
-        ),
-        shadow=ft.BoxShadow(
-            spread_radius=1,
-            blur_radius=16,
-            color="#712AE266",
-            offset=ft.Offset(0, 4),
-        ),
-        alignment=ft.Alignment.CENTER,
-        ink=True,
-        tooltip="Subscriptions & Recurring",
-        on_click=lambda e: _switch_tab(2),
-        content=ft.Icon(ft.Icons.AUTORENEW, color="#FFFFFF", size=24),
-    )
-
-    # Slots 3 and 4
+    slot_2_sub = _build_dock_slot(2, ft.Icons.AUTORENEW, "Subscriptions & Recurring")
     slot_3 = _build_dock_slot(3, ft.Icons.BAR_CHART, "Analytics")
     slot_4 = _build_dock_slot(4, ft.Icons.SETTINGS, "Settings")
 
@@ -252,10 +251,10 @@ def main(page: ft.Page) -> None:
         border=ft.Border.only(top=ft.BorderSide(1, active_colors["outline_variant"])),
         border_radius=ft.BorderRadius(top_left=28, top_right=28, bottom_left=0, bottom_right=0),
         shadow=ft.BoxShadow(spread_radius=1, blur_radius=20, color="#00000018", offset=ft.Offset(0, -4)),
-        padding=ft.Padding.symmetric(horizontal=16, vertical=6),
+        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
         animate=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
         content=ft.Row(
-            alignment=ft.MainAxisAlignment.SPACE_AROUND,
+            alignment=ft.MainAxisAlignment.SPACE_EVENLY,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[slot_0, slot_1, slot_2_sub, slot_3, slot_4],
         ),
@@ -350,10 +349,10 @@ def main(page: ft.Page) -> None:
         ],
     )
 
-    # Top-Right Floating AI Concierge Bubble
+    # Bottom-Right Floating AI Concierge Bubble (positioned right above Settings dock icon)
     floating_ai_bubble = ft.Container(
-        right=14,
-        top=92,
+        right=16,
+        bottom=64,
         width=46,
         height=46,
         border_radius=23,
@@ -370,6 +369,8 @@ def main(page: ft.Page) -> None:
         ),
         alignment=ft.Alignment.CENTER,
         ink=True,
+        ink_color="#FFFFFF38",
+        animate_scale=ft.Animation(140, ft.AnimationCurve.EASE_OUT),
         tooltip="Leaksee AI Concierge",
         visible=True,
         animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
@@ -377,16 +378,17 @@ def main(page: ft.Page) -> None:
         content=ft.Icon(ft.Icons.AUTO_AWESOME, color="#FFFFFF", size=20),
     )
 
-    # Radial Dark/Light Mode Ripple Overlay expanding from toggle button
+    # Subtle Radial Dark/Light Mode Ripple Overlay expanding from toggle button
+    # Uses low translucency so underlying content stays 100% visible during transitions.
     theme_wave_circle = ft.Container(
         width=64,
         height=64,
         border_radius=32,
-        bgcolor="#0F131D",
+        bgcolor="#712AE2",
         scale=0.01,
         opacity=0.0,
-        animate_scale=ft.Animation(380, ft.AnimationCurve.EASE_OUT_CUBIC),
-        animate_opacity=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
+        animate_scale=ft.Animation(240, ft.AnimationCurve.EASE_OUT_CUBIC),
+        animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
     )
     theme_wave_overlay = ft.Container(
         expand=True,
@@ -418,7 +420,9 @@ def main(page: ft.Page) -> None:
 
         async def _animate_wave():
             try:
-                theme_wave_circle.bgcolor = "#0F131D" if target_is_dark else "#FAF8FF"
+                # Apply the new theme immediately so content never disappears behind a blank screen.
+                commit_fn()
+                theme_wave_circle.bgcolor = "#712AE2" if target_is_dark else "#2A5BFF"
                 if origin == "center":
                     theme_wave_overlay.alignment = ft.Alignment.CENTER
                     theme_wave_overlay.padding = ft.Padding.all(0)
@@ -426,28 +430,18 @@ def main(page: ft.Page) -> None:
                     theme_wave_overlay.alignment = ft.Alignment.TOP_RIGHT
                     theme_wave_overlay.padding = ft.Padding.only(top=18, right=18)
                 theme_wave_circle.scale = 0.01
-                theme_wave_circle.opacity = 0.92
+                theme_wave_circle.opacity = 0.16
                 theme_wave_overlay.visible = True
                 page.update()
 
-                await asyncio.sleep(0.02)
+                await asyncio.sleep(0.015)
                 if wave_seq[0] != my_seq:
                     return
-                theme_wave_circle.scale = 28.0
-                page.update()
-
-                await asyncio.sleep(0.18)
-                if wave_seq[0] != my_seq:
-                    return
-                commit_fn()
-
-                await asyncio.sleep(0.06)
-                if wave_seq[0] != my_seq:
-                    return
+                theme_wave_circle.scale = 26.0
                 theme_wave_circle.opacity = 0.0
                 page.update()
 
-                await asyncio.sleep(0.26)
+                await asyncio.sleep(0.24)
                 if wave_seq[0] != my_seq:
                     return
                 theme_wave_overlay.visible = False
@@ -569,6 +563,24 @@ def main(page: ft.Page) -> None:
             page.update()
         except Exception:
             content_area.update()
+
+    def _on_account_switched() -> None:
+        stale_tabs.update({0, 1, 2, 3, 4, 5})
+        if welcome_view_ref[0] and profile_service.has_profile() and app_container.content is not app_stack:
+            welcome_view_ref[0] = None
+            _start_main_app()
+            return
+        idx = current_tab[0]
+        ctrl = _rebuild_tab(idx)
+        _refresh_tab(idx)
+        theme_tag = "d" if theme_manager.is_dark() else "l"
+        _set_content(ctrl, f"tab_{idx}_{theme_tag}")
+        try:
+            page.update()
+        except Exception:
+            pass
+
+    set_account_change_hook(page, _on_account_switched)
 
     def _go_back() -> None:
         current_nav_state["view"] = "tab"

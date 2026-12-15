@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Expenses List - LEAKSEE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#8a4cfc",
+            "surface-bright": "#faf8ff",
+            "on-secondary-container": "#fffbff",
+            "on-primary-fixed-variant": "#0036bb",
+            "tertiary-fixed-dim": "#ffb4a3",
+            "inverse-surface": "#2a3040",
+            "on-primary-container": "#eeeeff",
+            "on-tertiary-fixed-variant": "#8c1900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#b8c4ff",
+            "on-surface-variant": "#434656",
+            "background": "#faf8ff",
+            "secondary-fixed": "#eaddff",
+            "on-tertiary-container": "#ffebe7",
+            "error": "#ba1a1a",
+            "secondary": "#712ae2",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c5d9",
+            "surface-container-highest": "#dde2f7",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-tint": "#094af0",
+            "surface-dim": "#d4d9ef",
+            "on-surface": "#151b2b",
+            "surface-container-high": "#e2e7fd",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001354",
+            "on-tertiary-fixed": "#3d0600",
+            "tertiary-container": "#ca3513",
+            "on-secondary-fixed": "#25005a",
+            "surface-container": "#eaedff",
+            "error-container": "#ffdad6",
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "on-background": "#151b2b",
+            "tertiary-fixed": "#ffdad2",
+            "outline": "#747688",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#a41f00",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde2f7",
+            "secondary-fixed-dim": "#d2bbff",
+            "on-secondary-fixed-variant": "#5a00c6",
+            "primary-fixed": "#dde1ff",
+            "inverse-primary": "#b8c4ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-sm": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          }
+        }
+      }
+    }
+</script>
+<style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+  if (localStorage.getItem('leaksee_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-[#eef2f6] text-on-surface antialiased min-h-screen flex justify-center items-center p-0 md:p-6 select-none dark:bg-slate-900 transition-colors duration-200">
+<!-- Mobile Screen Container -->
+<div class="relative w-full max-w-[420px] h-[896px] max-h-screen bg-surface-bright rounded-none md:rounded-[44px] shadow-[0_20px_60px_-15px_rgba(13,19,34,0.12)] overflow-hidden flex flex-col border border-outline-variant/30 dark:bg-slate-900">
+
+<!-- Status Bar Simulation -->
+<div class="w-full flex justify-between items-center px-7 pt-3 pb-1 z-30 shrink-0 text-on-surface dark:text-slate-100">
+  <span class="font-title-md text-title-md font-semibold text-[14px]">9:41</span>
+  <div class="flex items-center space-x-1.5">
+    <span class="material-symbols-outlined text-[18px]">signal_cellular_alt</span>
+    <span class="material-symbols-outlined text-[18px]">wifi</span>
+    <span class="material-symbols-outlined text-[20px]">battery_full</span>
+  </div>
+</div>
+
+<!-- Top Navigation Bar -->
+<header class="w-full px-6 py-2.5 flex items-center justify-between z-20 shrink-0">
+  <a href="dashboard.html" aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-lowest dark:bg-slate-800 shadow-sm hover:opacity-80 active:scale-95 transition-all text-on-surface dark:text-slate-200">
+    <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+  </a>
+  <h1 class="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold">
+    Expenses List
+  </h1>
+  <div class="flex items-center space-x-1.5">
+    <!-- Quick Add Expense -->
+    <button onclick="openAddModal()" aria-label="Add Expense" class="w-9 h-9 rounded-full flex items-center justify-center bg-primary text-white hover:opacity-90 active:scale-95 transition-all shadow-sm">
+      <span class="material-symbols-outlined text-[20px]">add</span>
+    </button>
+    <!-- Toggle Theme -->
+    <button aria-label="Toggle Theme" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container dark:hover:bg-slate-800 active:scale-95 transition-all text-on-surface dark:text-slate-200" id="theme-btn">
+      <span class="material-symbols-outlined text-[20px]" id="theme-icon">dark_mode</span>
+    </button>
+  </div>
+</header>
+
+<!-- Scrollable Content Canvas -->
+<main class="flex-1 overflow-y-auto no-scrollbar px-5 pt-3 pb-32 space-y-6">
+
+  <!-- Search Input Bar -->
+  <div class="relative w-full">
+    <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[20px] text-slate-400 dark:text-slate-400">search</span>
+    <input id="search-input" type="text" placeholder="Search expenses, stores..." class="w-full pl-10 pr-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-[14px] text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/20 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400 shadow-sm transition-colors"/>
+  </div>
+
+  <!-- Horizontal Filter Chips Row -->
+  <section class="flex items-center space-x-2.5 overflow-x-auto no-scrollbar py-1">
+    <!-- Filter & Refine Button -->
+    <button id="chip-filter" onclick="resetAllFilters()" class="shrink-0 px-3.5 py-2 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/50 dark:border-slate-700 text-primary font-label-md text-label-md font-bold shadow-sm hover:bg-surface-container-low active:scale-95 transition-all flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[16px]">tune</span>
+      <span>Filters</span>
+      <span id="filter-badge" class="hidden px-1.5 py-0.2 rounded-full bg-coral text-white text-[10px] font-extrabold">0</span>
+    </button>
+    <!-- Type Filter -->
+    <button id="chip-type" onclick="cycleTypeFilter()" class="shrink-0 px-3.5 py-2 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/50 dark:border-slate-700 text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium flex items-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+      <span class="material-symbols-outlined text-[16px] text-outline">swap_vert</span>
+      <span id="type-label">All Types</span>
+    </button>
+    <!-- Period Filter -->
+    <button id="chip-month" onclick="cyclePeriodFilter()" class="shrink-0 px-4 py-2 rounded-full bg-tertiary-container text-on-tertiary font-label-md text-label-md font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all flex items-center gap-1">
+      <span class="material-symbols-outlined text-[15px]">calendar_today</span>
+      <span id="period-label">This Month</span>
+    </button>
+    <!-- Category Dropdown Filter -->
+    <button id="chip-cat" onclick="cycleCategoryFilter()" class="shrink-0 px-3.5 py-2 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/50 dark:border-slate-700 text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium flex items-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+      <span id="cat-label">All Categories</span>
+      <span class="material-symbols-outlined text-[16px] text-outline">keyboard_arrow_down</span>
+    </button>
+    <!-- Amount Range Filter -->
+    <button id="chip-amount" onclick="toggleAmountFilter()" class="shrink-0 px-3.5 py-2 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/50 dark:border-slate-700 text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium flex items-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+      <span id="amount-label">Any Amount</span>
+    </button>
+    <!-- Sort Order Filter -->
+    <button id="chip-sort" onclick="cycleSortFilter()" class="shrink-0 px-3.5 py-2 rounded-full bg-surface-container-lowest dark:bg-slate-800 border border-outline-variant/50 dark:border-slate-700 text-on-surface-variant dark:text-slate-300 font-label-md text-label-md font-medium flex items-center gap-1 hover:bg-surface-container-low active:scale-95 transition-all shadow-sm">
+      <span class="material-symbols-outlined text-[16px] text-outline">sort</span>
+      <span id="sort-label">Newest First</span>
+    </button>
+    <!-- Reset Button -->
+    <button id="chip-reset" onclick="resetAllFilters()" class="hidden shrink-0 px-3 py-2 rounded-full bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 font-label-md text-label-md font-bold hover:bg-red-500/20 active:scale-95 transition-all flex items-center gap-1">
+      <span class="material-symbols-outlined text-[15px]">close</span>
+      <span>Reset</span>
+    </button>
+  </section>
+
+  <!-- Live Filter Summary & Metrics Strip -->
+  <section id="filter-summary" class="bg-surface-container-lowest dark:bg-slate-800/80 rounded-2xl p-3 border border-outline-variant/40 dark:border-slate-700 flex items-center justify-between text-xs shadow-sm">
+    <div class="flex items-center gap-2">
+      <span id="summary-count" class="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-bold">3 Entries</span>
+      <span class="text-slate-400">Total Outflow:</span>
+      <span id="summary-total" class="font-bold text-coral">-₹ 650</span>
+    </div>
+    <div id="active-tag-container" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+  </section>
+
+  <!-- Empty Results Notice (hidden by default) -->
+  <div id="empty-state" class="hidden flex-col items-center justify-center py-12 text-center">
+    <span class="material-symbols-outlined text-4xl text-slate-400 mb-2">search_off</span>
+    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">No matching expenses found</p>
+    <p class="text-xs text-slate-400 mt-0.5">Try adjusting your search terms or filters</p>
+    <button onclick="resetAllFilters()" class="mt-3 px-4 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:opacity-90 active:scale-95 transition-all">
+      Clear Filters
+    </button>
+  </div>
+
+  <!-- Section: Today -->
+  <section class="space-y-3 date-group" data-date="today">
+    <div class="flex items-center justify-between px-1">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold text-[18px]">Today</h2>
+      <button class="font-label-md text-label-md text-tertiary-container font-semibold hover:opacity-80 active:scale-95 transition-all flex items-center gap-0.5">
+        <span>View All</span>
+        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+      </button>
+    </div>
+    <!-- Today Modular Card -->
+    <div class="bg-surface-container-lowest dark:bg-slate-800/90 rounded-[24px] p-4 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)] border border-outline-variant/40 dark:border-slate-700 space-y-3.5">
+      <!-- Item 1: Lunch -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Food & Dining" data-amount="350">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-secondary-container/15 flex items-center justify-center text-secondary">
+            <span class="material-symbols-outlined text-[20px]">restaurant</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Lunch</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 12:30 PM • Food &amp; Dining</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 350</span>
+        </div>
+      </div>
+      <!-- Divider -->
+      <div class="w-full h-[1px] bg-surface-container dark:bg-slate-700"></div>
+      <!-- Item 2: Uber -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Transportation" data-amount="180">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-[#10b981]/15 flex items-center justify-center text-[#059669]">
+            <span class="material-symbols-outlined text-[20px]">directions_car</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Uber</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 9:15 AM • Transportation</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 180</span>
+        </div>
+      </div>
+      <!-- Divider -->
+      <div class="w-full h-[1px] bg-surface-container dark:bg-slate-700"></div>
+      <!-- Item 3: Coffee Break -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Food & Dining" data-amount="120">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-amber-500/15 flex items-center justify-center text-amber-600">
+            <span class="material-symbols-outlined text-[20px]">coffee</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Coffee Break</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, 4:00 PM • Food &amp; Dining</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 120</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Yesterday -->
+  <section class="space-y-3 date-group" data-date="yesterday">
+    <div class="flex items-center justify-between px-1">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold text-[18px]">Yesterday</h2>
+      <button class="font-label-md text-label-md text-tertiary-container font-semibold hover:opacity-80 active:scale-95 transition-all flex items-center gap-0.5">
+        <span>View All</span>
+        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+      </button>
+    </div>
+    <!-- Yesterday Modular Card -->
+    <div class="bg-surface-container-lowest dark:bg-slate-800/90 rounded-[24px] p-4 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)] border border-outline-variant/40 dark:border-slate-700 space-y-3.5">
+      <!-- Item 4: Groceries -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Groceries" data-amount="550">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-[#ca3513]/15 flex items-center justify-center text-tertiary-container">
+            <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Groceries</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday, 6:30 PM • Groceries</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 550</span>
+        </div>
+      </div>
+      <!-- Divider -->
+      <div class="w-full h-[1px] bg-surface-container dark:bg-slate-700"></div>
+      <!-- Item 5: CNG Fuel -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Transportation" data-amount="150">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-primary/10 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">CNG Fuel</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Yesterday, 11:50 AM • Transportation</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 150</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Earlier This Month -->
+  <section class="space-y-3 date-group" data-date="earlier">
+    <div class="flex items-center justify-between px-1">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold text-[18px]">Earlier This Month</h2>
+    </div>
+    <!-- Earlier Card -->
+    <div class="bg-surface-container-lowest dark:bg-slate-800/90 rounded-[24px] p-4 shadow-[0_4px_20px_-2px_rgba(13,19,34,0.04)] border border-outline-variant/40 dark:border-slate-700 space-y-3.5">
+      <!-- Item 6: Cloud Server Hosting -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Cloud & Tech" data-amount="1200">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-purple-500/15 flex items-center justify-center text-purple-600">
+            <span class="material-symbols-outlined text-[20px]">cloud</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Cloud Server Hosting</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">April 20 • Cloud &amp; Tech</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 1,200</span>
+        </div>
+      </div>
+      <!-- Divider -->
+      <div class="w-full h-[1px] bg-surface-container dark:bg-slate-700"></div>
+      <!-- Item 7: Movie Ticket -->
+      <div class="expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer" data-category="Entertainment" data-amount="600">
+        <div class="flex items-center space-x-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-rose-500/15 flex items-center justify-center text-rose-600">
+            <span class="material-symbols-outlined text-[20px]">movie</span>
+          </div>
+          <div>
+            <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">Movie Ticket</h3>
+            <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">April 18 • Entertainment</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ 600</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Navigation Dock -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 rounded-t-[28px] shadow-[0_-4px_24px_rgba(15,23,42,0.06)] px-6 py-3 flex items-center justify-between z-50">
+  <!-- Slot 1: Home -->
+  <a href="dashboard.html" aria-label="Home" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">home</span>
+  </a>
+  <!-- Slot 2: Expenses / History (Active) -->
+  <a href="expenses.html" aria-label="Receipts" class="flex flex-col items-center justify-center text-blue-600 dark:text-blue-400 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px] fill-icon">receipt_long</span>
+    <span class="w-1.5 h-1.5 bg-blue-600 dark:bg-blue-400 rounded-full mx-auto mt-1"></span>
+  </a>
+  <!-- Slot 3: Center Floating AI Button -->
+  <div class="-mt-6">
+    <a href="assistant.html" aria-label="AI Assistant" class="w-13 h-13 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white p-3.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center transform hover:opacity-95 active:scale-95 transition-transform duration-200">
+      <span class="material-symbols-outlined text-[26px] text-white fill-icon">auto_awesome</span>
+    </a>
+  </div>
+  <!-- Slot 4: Analytics -->
+  <a href="analytics_gain_loss.html" aria-label="Analytics" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">bar_chart</span>
+  </a>
+  <!-- Slot 5: Settings -->
+  <a href="settings.html" aria-label="Settings" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors active:scale-95 duration-150">
+    <span class="material-symbols-outlined text-[24px]">settings</span>
+  </a>
+</nav>
+
+</div>
+
+<!-- Interactive Add Modal -->
+<div id="add-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg text-slate-900 dark:text-white">Add New Expense</h3>
+      <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <form id="add-form" onsubmit="handleAddExpense(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Expense Title</label>
+        <input id="new-title" type="text" placeholder="e.g. Swiggy Lunch" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Amount (₹)</label>
+        <input id="new-amount" type="number" step="1" placeholder="420" required class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Category</label>
+        <select id="new-category" class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20">
+          <option value="Food & Dining">Food &amp; Dining</option>
+          <option value="Transportation">Transportation</option>
+          <option value="Groceries">Groceries</option>
+          <option value="Cloud & Tech">Cloud &amp; Tech</option>
+          <option value="Entertainment">Entertainment</option>
+        </select>
+      </div>
+      <div class="pt-2 flex items-center gap-3">
+        <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-white font-semibold text-sm shadow-md">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// 1. Theme sync
+const themeBtn = document.getElementById('theme-btn');
+const themeIcon = document.getElementById('theme-icon');
+function syncTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+}
+syncTheme();
+themeBtn.addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  const isDark = document.documentElement.classList.contains('dark');
+  localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+  syncTheme();
+});
+
+// 2. Real-time Search and Filter
+const searchInput = document.getElementById('search-input');
+const expenseRows = document.querySelectorAll('.expense-row');
+const dateGroups = document.querySelectorAll('.date-group');
+const emptyState = document.getElementById('empty-state');
+
+let activeCategory = 'ALL';
+let activeMaxAmount = 999999;
+let activeMinAmount = 0;
+let activeType = 'ALL'; // 'ALL', 'EXPENSE', 'INCOME'
+let activePeriod = 'THIS_MONTH'; // 'THIS_MONTH', 'LAST_MONTH', 'ALL_TIME'
+let activeSort = 'NEWEST'; // 'NEWEST', 'OLDEST', 'HIGHEST', 'LOWEST'
+
+const categories = ['ALL', 'Food & Dining', 'Transportation', 'Groceries', 'Cloud & Tech', 'Entertainment'];
+let catIndex = 0;
+
+function filterExpenses() {
+  const query = searchInput.value.toLowerCase().trim();
+  let visibleCount = 0;
+  let totalOutflow = 0;
+
+  dateGroups.forEach(group => {
+    let groupVisibleCount = 0;
+    const rows = group.querySelectorAll('.expense-row');
+    rows.forEach(row => {
+      const title = row.querySelector('.exp-title').textContent.toLowerCase();
+      const cat = row.getAttribute('data-category');
+      const amt = parseInt(row.getAttribute('data-amount'), 10);
+      const rowType = row.getAttribute('data-type') || 'EXPENSE';
+
+      const matchesQuery = !query || title.includes(query) || cat.toLowerCase().includes(query);
+      const matchesCat = activeCategory === 'ALL' || cat === activeCategory;
+      const matchesAmt = amt >= activeMinAmount && amt <= activeMaxAmount;
+      const matchesType = activeType === 'ALL' || rowType === activeType;
+
+      if (matchesQuery && matchesCat && matchesAmt && matchesType) {
+        row.style.display = 'flex';
+        groupVisibleCount++;
+        visibleCount++;
+        totalOutflow += amt;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    group.style.display = groupVisibleCount > 0 ? 'block' : 'none';
+  });
+
+  // Update Summary Strip
+  document.getElementById('summary-count').textContent = `${visibleCount} Found`;
+  document.getElementById('summary-total').textContent = `-₹ ${totalOutflow.toLocaleString('en-IN')}`;
+
+  // Update Badge and Reset Chip
+  const activeCount = (activeCategory !== 'ALL' ? 1 : 0) + 
+                      (activeMaxAmount < 999999 || activeMinAmount > 0 ? 1 : 0) + 
+                      (activeType !== 'ALL' ? 1 : 0) + 
+                      (activePeriod !== 'THIS_MONTH' ? 1 : 0) + 
+                      (activeSort !== 'NEWEST' ? 1 : 0) + 
+                      (query ? 1 : 0);
+
+  const badge = document.getElementById('filter-badge');
+  const chipReset = document.getElementById('chip-reset');
+  if (activeCount > 0) {
+    badge.textContent = activeCount;
+    badge.classList.remove('hidden');
+    chipReset.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+    chipReset.classList.add('hidden');
+  }
+
+  // Update active tags
+  const tagContainer = document.getElementById('active-tag-container');
+  tagContainer.innerHTML = '';
+  if (activeType !== 'ALL') {
+    tagContainer.innerHTML += `<span onclick="cycleTypeFilter()" class="cursor-pointer px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[10px] text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1">${activeType === 'EXPENSE' ? 'Expenses' : 'Income'} ✕</span>`;
+  }
+  if (activeCategory !== 'ALL') {
+    tagContainer.innerHTML += `<span onclick="cycleCategoryFilter()" class="cursor-pointer px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[10px] text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1">${activeCategory} ✕</span>`;
+  }
+  if (activeMaxAmount < 999999) {
+    tagContainer.innerHTML += `<span onclick="toggleAmountFilter()" class="cursor-pointer px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-[10px] text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1">< ₹${activeMaxAmount} ✕</span>`;
+  }
+
+  emptyState.style.display = visibleCount === 0 ? 'flex' : 'none';
+}
+
+searchInput.addEventListener('input', filterExpenses);
+
+// 3. Category Chip Filter
+function cycleCategoryFilter() {
+  catIndex = (catIndex + 1) % categories.length;
+  activeCategory = categories[catIndex];
+  document.getElementById('cat-label').textContent = activeCategory === 'ALL' ? 'All Categories' : activeCategory;
+  
+  const chipCat = document.getElementById('chip-cat');
+  if (activeCategory !== 'ALL') {
+    chipCat.classList.add('border-primary', 'text-primary');
+  } else {
+    chipCat.classList.remove('border-primary', 'text-primary');
+  }
+  filterExpenses();
+}
+
+// 4. Amount Chip Filter
+let amountToggleState = 0;
+function toggleAmountFilter() {
+  amountToggleState = (amountToggleState + 1) % 4;
+  if (amountToggleState === 0) {
+    activeMaxAmount = 999999;
+    document.getElementById('amount-label').textContent = 'Any Amount';
+    document.getElementById('chip-amount').classList.remove('border-emerald-500', 'text-emerald-500');
+  } else if (amountToggleState === 1) {
+    activeMaxAmount = 500;
+    document.getElementById('amount-label').textContent = '< ₹ 500 (Micro)';
+    document.getElementById('chip-amount').classList.add('border-emerald-500', 'text-emerald-500');
+  } else if (amountToggleState === 2) {
+    activeMaxAmount = 2000;
+    document.getElementById('amount-label').textContent = '< ₹ 2,000';
+    document.getElementById('chip-amount').classList.add('border-emerald-500', 'text-emerald-500');
+  } else {
+    activeMaxAmount = 10000;
+    document.getElementById('amount-label').textContent = '< ₹ 10,000';
+    document.getElementById('chip-amount').classList.add('border-emerald-500', 'text-emerald-500');
+  }
+  filterExpenses();
+}
+
+// 5. Type Chip Filter
+function cycleTypeFilter() {
+  if (activeType === 'ALL') {
+    activeType = 'EXPENSE';
+    document.getElementById('type-label').textContent = 'Expenses Only';
+    document.getElementById('chip-type').classList.add('border-coral', 'text-coral');
+  } else if (activeType === 'EXPENSE') {
+    activeType = 'INCOME';
+    document.getElementById('type-label').textContent = 'Income Only';
+    document.getElementById('chip-type').classList.remove('border-coral', 'text-coral');
+    document.getElementById('chip-type').classList.add('border-emerald-500', 'text-emerald-500');
+  } else {
+    activeType = 'ALL';
+    document.getElementById('type-label').textContent = 'All Types';
+    document.getElementById('chip-type').classList.remove('border-coral', 'text-coral', 'border-emerald-500', 'text-emerald-500');
+  }
+  filterExpenses();
+}
+
+// 6. Period Chip Filter
+function cyclePeriodFilter() {
+  if (activePeriod === 'THIS_MONTH') {
+    activePeriod = 'LAST_MONTH';
+    document.getElementById('period-label').textContent = 'Last Month';
+  } else if (activePeriod === 'LAST_MONTH') {
+    activePeriod = 'ALL_TIME';
+    document.getElementById('period-label').textContent = 'All Time';
+  } else {
+    activePeriod = 'THIS_MONTH';
+    document.getElementById('period-label').textContent = 'This Month';
+  }
+  filterExpenses();
+}
+
+// 7. Sort Order Filter
+function cycleSortFilter() {
+  const sortLabel = document.getElementById('sort-label');
+  if (activeSort === 'NEWEST') {
+    activeSort = 'OLDEST';
+    sortLabel.textContent = 'Oldest First';
+  } else if (activeSort === 'OLDEST') {
+    activeSort = 'HIGHEST';
+    sortLabel.textContent = 'Highest Amount';
+  } else if (activeSort === 'HIGHEST') {
+    activeSort = 'LOWEST';
+    sortLabel.textContent = 'Lowest Amount';
+  } else {
+    activeSort = 'NEWEST';
+    sortLabel.textContent = 'Newest First';
+  }
+  filterExpenses();
+}
+
+// 8. Reset All Filters
+function resetAllFilters() {
+  activeCategory = 'ALL';
+  activeMaxAmount = 999999;
+  activeMinAmount = 0;
+  activeType = 'ALL';
+  activePeriod = 'THIS_MONTH';
+  activeSort = 'NEWEST';
+  amountToggleState = 0;
+  catIndex = 0;
+  searchInput.value = '';
+  document.getElementById('cat-label').textContent = 'All Categories';
+  document.getElementById('amount-label').textContent = 'Any Amount';
+  document.getElementById('type-label').textContent = 'All Types';
+  document.getElementById('period-label').textContent = 'This Month';
+  document.getElementById('sort-label').textContent = 'Newest First';
+  document.getElementById('chip-cat').classList.remove('border-primary', 'text-primary');
+  document.getElementById('chip-amount').classList.remove('border-emerald-500', 'text-emerald-500');
+  document.getElementById('chip-type').classList.remove('border-coral', 'text-coral', 'border-emerald-500', 'text-emerald-500');
+  filterExpenses();
+}
+
+// 6. Add Expense Modal
+function openAddModal() {
+  document.getElementById('add-modal').classList.remove('hidden');
+  document.getElementById('add-modal').classList.add('flex');
+}
+function closeAddModal() {
+  document.getElementById('add-modal').classList.add('hidden');
+  document.getElementById('add-modal').classList.remove('flex');
+}
+
+function handleAddExpense(e) {
+  e.preventDefault();
+  const title = document.getElementById('new-title').value.trim();
+  const amount = parseInt(document.getElementById('new-amount').value, 10);
+  const category = document.getElementById('new-category').value;
+
+  if (!title || isNaN(amount)) return;
+
+  const todayGroup = document.querySelector('.date-group[data-date="today"] > div');
+  const newRow = document.createElement('div');
+  newRow.className = 'expense-row flex items-center justify-between group hover:bg-surface-container-low/40 dark:hover:bg-slate-700/50 p-1 rounded-xl transition-colors cursor-pointer';
+  newRow.setAttribute('data-category', category);
+  newRow.setAttribute('data-amount', amount);
+  newRow.innerHTML = `
+    <div class="flex items-center space-x-3.5">
+      <div class="w-11 h-11 rounded-[14px] bg-primary/15 flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[20px]">receipt</span>
+      </div>
+      <div>
+        <h3 class="font-title-md text-title-md text-on-surface dark:text-white font-semibold text-[15px] exp-title">${title}</h3>
+        <p class="font-body-sm text-body-sm text-outline dark:text-slate-400">Today, Just now • ${category}</p>
+      </div>
+    </div>
+    <div class="text-right">
+      <span class="font-title-md text-title-md text-on-surface dark:text-white font-bold text-[16px]">₹ ${amount}</span>
+    </div>
+  `;
+
+  todayGroup.insertBefore(newRow, todayGroup.firstChild);
+  closeAddModal();
+  document.getElementById('add-form').reset();
+  filterExpenses();
+}
+</script>
+</body>
+</html>

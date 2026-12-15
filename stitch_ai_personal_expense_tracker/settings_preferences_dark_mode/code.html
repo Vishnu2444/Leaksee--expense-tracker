@@ -1,0 +1,347 @@
+<!DOCTYPE html><html class="dark" lang="en" style="color-scheme: dark;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Settings - ExpenseAI</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#090d16",
+            "primary-container": "#6366f1",
+            "background": "#090d16",
+            "on-surface-variant": "#94a3b8",
+            "outline": "#64748b",
+            "outline-variant": "#1e293b",
+            "error": "#f87171",
+            "surface-container-high": "#1e2638",
+            "surface-bright": "#1e293b",
+            "surface-container-lowest": "#0b0f19",
+            "surface-container-low": "#111726",
+            "surface-container": "#141c2e",
+            "surface-container-highest": "#1c2538",
+            "surface": "#090d16",
+            "primary": "#818cf8",
+            "secondary": "#a855f7",
+            "on-surface": "#f1f5f9",
+            "on-background": "#f1f5f9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "3xl": "1.5rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "gutter-sm": "1rem",
+            "space-md": "1rem",
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "display-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter", "Plus Jakarta Sans"],
+            "body-sm": ["Inter", "Plus Jakarta Sans"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-lg-mobile": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter", "Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Dark fintech ambient glow & shadows */
+    .card-dark-shadow {
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+    .hover-card-dark-shadow:hover {
+      box-shadow: 0 10px 28px -4px rgba(99, 102, 241, 0.15), 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 font-body-md antialiased selection:bg-indigo-500/30 selection:text-indigo-300 min-h-screen pb-28 transition-colors duration-200">
+<!-- TOP HEADER / APP BAR -->
+<header class="sticky top-0 z-40 bg-[#090d16]/90 backdrop-blur-md px-4 py-3.5 flex items-center justify-between border-b border-slate-800/80 max-w-md md:max-w-2xl mx-auto">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-300 hover:bg-slate-800 hover:text-white transition-colors duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<div>
+<div class="flex items-center gap-2">
+<h1 class="font-headline-sm text-lg md:text-xl font-bold text-white tracking-tight">Settings</h1>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/40">PRO</span>
+</div>
+<p class="font-body-sm text-xs text-slate-400">SPENDORA v2.4 • Pro Plan</p>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<!-- Quick Theme Toggle in Header (Sun icon for active dark mode / tap to switch) -->
+<button aria-label="Toggle theme" class="w-9 h-9 rounded-full flex items-center justify-center text-amber-300 bg-slate-800/90 border border-slate-700/60 hover:bg-slate-700 hover:text-amber-200 transition-colors duration-150 active:scale-95" id="header-theme-toggle" onclick="setThemeMode(document.documentElement.classList.contains('dark') ? 'light' : 'dark')">
+<span class="material-symbols-outlined text-[20px]" data-icon="light_mode" id="header-theme-icon">light_mode</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 bg-slate-800/60 border border-slate-700/50 hover:bg-slate-800 hover:text-white transition-colors duration-150 relative active:scale-95">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 ring-2 ring-[#090d16]"></span>
+</button>
+</div>
+</header>
+<!-- MAIN SCROLLABLE CONTAINER -->
+<main class="max-w-md md:max-w-2xl mx-auto px-4 pt-4 space-y-4">
+<!-- 1. USER PROFILE CARD -->
+<section class="bg-[#131826] rounded-3xl p-5 card-dark-shadow border border-slate-800 hover-card-dark-shadow transition-all duration-200">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<!-- Avatar with Vibrant Indigo/Violet Gradient Ring & Verified Badge -->
+<div class="relative"><div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 via-purple-600 to-indigo-700 flex items-center justify-center text-white font-headline-sm text-xl shadow-lg shadow-purple-600/30 font-bold tracking-tight ring-2 ring-purple-500/30">VV</div><div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-purple-500 text-white flex items-center justify-center ring-2 ring-[#131826]"><span class="material-symbols-outlined fill-icon text-[13px]" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span></div></div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-base md:text-lg text-white font-bold tracking-tight">Vishnu</h2>
+<span class="px-2 py-0.5 rounded-full bg-purple-950/80 text-purple-300 text-[10px] font-bold tracking-wider border border-purple-500/40">PRO MEMBER</span>
+</div>
+<p class="font-body-sm text-xs text-slate-400 mt-0.5">Software Engineer • Bengaluru, India</p>
+<p class="text-xs text-slate-400 font-medium mt-0.5">vishnu@engineer.dev</p>
+</div>
+</div>
+<button aria-label="Edit Profile" class="w-10 h-10 rounded-full flex items-center justify-center bg-slate-800 text-indigo-400 border border-slate-700/70 hover:bg-indigo-600 hover:text-white transition-all duration-150 active:scale-95 shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+</button>
+</div>
+<!-- Quick Metrics Ribbon with Rich Contrast Dark Slate Sub-Cards -->
+<div class="mt-4 pt-3.5 border-t border-slate-800/80 grid grid-cols-2 gap-2.5">
+<div class="bg-[#1c2333] rounded-xl p-3 flex items-center gap-3 border border-slate-700/60 shadow-inner">
+<div class="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+<span class="material-symbols-outlined text-[19px]" data-icon="account_balance_wallet">account_balance_wallet</span>
+</div>
+<div>
+<p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Monthly Budget</p>
+<p class="text-sm font-bold text-white">₹50,000</p>
+</div>
+</div>
+<div class="bg-[#1c2333] rounded-xl p-3 flex items-center gap-3 border border-slate-700/60 shadow-inner">
+<div class="w-9 h-9 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+<span class="material-symbols-outlined text-[19px]" data-icon="calendar_month">calendar_month</span>
+</div>
+<div>
+<p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Tracked Since</p>
+<p class="text-sm font-bold text-white">Jan 2026</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. AI & AUTOMATION FEATURES -->
+<section class="bg-[#131826] rounded-3xl p-5 card-dark-shadow border border-slate-800">
+<div class="flex items-center justify-between mb-3.5"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse ring-4 ring-purple-500/20"></span><h3 class="text-sm md:text-base font-bold text-white tracking-tight">AI &amp; Automation</h3></div><span class="text-[11px] uppercase text-purple-300 font-bold tracking-wider px-2 py-0.5 bg-purple-500/20 rounded-full border border-purple-500/30">Active</span></div>
+<div class="divide-y divide-slate-800/80"><div class="py-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" data-icon="auto_awesome">auto_awesome</span></div><div><p class="text-sm font-semibold text-slate-100">AI Peer Insights</p><p class="text-xs text-slate-400">Compare spending with tech peer benchmarks</p></div></div><label class="relative inline-flex items-center cursor-pointer flex-shrink-0"><input checked="" class="sr-only peer" type="checkbox"><div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 border border-slate-700"></div></label></div><div class="py-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" data-icon="category">category</span></div><div><p class="text-sm font-semibold text-slate-100">Smart Categorization</p><p class="text-xs text-slate-400">Auto-detect merchant &amp; tax deductions</p></div></div><label class="relative inline-flex items-center cursor-pointer flex-shrink-0"><input checked="" class="sr-only peer" type="checkbox"><div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 border border-slate-700"></div></label></div><div class="py-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-purple-400 flex items-center justify-center"><span class="material-symbols-outlined text-[20px]" data-icon="mic">mic</span></div><div><p class="text-sm font-semibold text-slate-100">AI Voice &amp; Floating Bar</p><p class="text-xs text-slate-400">Quick access conversational financial agent</p></div></div><label class="relative inline-flex items-center cursor-pointer flex-shrink-0"><input checked="" class="sr-only peer" type="checkbox"><div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 border border-slate-700"></div></label></div></div>
+</section>
+<!-- 3. PREFERENCES & REGION GROUP -->
+<section class="bg-[#131826] rounded-3xl p-5 card-dark-shadow border border-slate-800">
+<h3 class="text-sm md:text-base font-bold text-white mb-3.5 tracking-tight">Preferences &amp; Region</h3>
+<div class="divide-y divide-slate-800/80">
+<!-- Primary Currency -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-indigo-400 flex items-center justify-center font-bold text-base">
+              ₹
+            </div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Primary Currency</p>
+<p class="text-xs text-slate-400">Indian Rupee (INR)</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-indigo-300 text-xs font-bold border border-slate-700">INR (₹)</span>
+<span class="material-symbols-outlined text-slate-500 group-hover:text-indigo-400 transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Financial Month Cycle -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="event_repeat">event_repeat</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Financial Month Cycle</p>
+<p class="text-xs text-slate-400">Starts 1st of each month</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs text-slate-300 font-medium px-2.5 py-1 rounded-lg bg-slate-800/60 border border-slate-700/50">1st of month</span>
+<span class="material-symbols-outlined text-slate-500 group-hover:text-indigo-400 transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Daily Reminders -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="schedule">schedule</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Daily Expense Check</p>
+<p class="text-xs text-slate-400">Smart evening notification</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs text-slate-300 font-medium px-2.5 py-1 rounded-lg bg-slate-800/60 border border-slate-700/50">8:00 PM</span>
+<span class="material-symbols-outlined text-slate-500 group-hover:text-indigo-400 transition-colors duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. SECURITY & DATA SYNC -->
+<section class="bg-[#131826] rounded-3xl p-5 card-dark-shadow border border-slate-800">
+<h3 class="text-sm md:text-base font-bold text-white mb-3.5 tracking-tight">Security &amp; Cloud Ledger</h3>
+<div class="divide-y divide-slate-800/80">
+<!-- Biometric / Face ID -->
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="fingerprint">fingerprint</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Biometric / Face ID Login</p>
+<p class="text-xs text-slate-400">Secure access via device hardware key</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 border border-slate-700"></div>
+</label>
+</div>
+<!-- Cloud Backup -->
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="cloud_sync">cloud_sync</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Cloud Backup &amp; Sync</p>
+<p class="text-xs text-slate-400">Last synced today, 10:45 AM</p>
+</div>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-slate-800 text-indigo-300 text-xs hover:bg-indigo-600 hover:text-white transition-all duration-150 active:scale-95 flex items-center gap-1.5 font-semibold border border-slate-700 shadow-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="sync">sync</span>
+            Sync
+          </button>
+</div>
+<!-- Export Financial Ledger -->
+<div class="py-3.5 flex items-center justify-between cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="file_download">file_download</span>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-100">Export Financial Ledger</p>
+<p class="text-xs text-slate-400">Download audit files (CSV, PDF, Excel)</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-500 group-hover:text-indigo-400 transition-colors duration-150" data-icon="arrow_forward">arrow_forward</span>
+</div>
+</div>
+</section>
+<!-- 5. APPEARANCE SYSTEM -->
+<section class="bg-[#131826] rounded-3xl p-5 card-dark-shadow border border-slate-800 transition-colors duration-200">
+<h3 class="text-sm md:text-base font-bold text-white mb-3 tracking-tight">Theme &amp; Display</h3>
+<div class="grid grid-cols-3 gap-2 p-1.5 bg-[#0b0f19] rounded-2xl border border-slate-800" id="theme-segmented-group">
+<button class="py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 transition-all" id="theme-btn-light" onclick="setThemeMode('light')">
+<span class="material-symbols-outlined text-[18px]" data-icon="light_mode">light_mode</span>
+          Light
+        </button>
+<!-- Actively Selected Dark Tab -->
+<button class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-purple-600 text-white shadow-lg shadow-purple-600/30 border border-purple-500/40 transition-all" id="theme-btn-dark" onclick="setThemeMode('dark')"><span class="material-symbols-outlined text-[18px]" data-icon="dark_mode">dark_mode</span> Dark</button>
+<button class="py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 transition-all" id="theme-btn-system" onclick="setThemeMode('system')">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings_brightness">settings_brightness</span>
+          System
+        </button>
+</div>
+</section>
+<!-- 6. ACCOUNT ACTIONS / DANGER ZONE -->
+<section class="pt-2 pb-6 space-y-3">
+<button class="w-full py-3.5 px-5 rounded-2xl bg-[#131826] text-white font-semibold text-sm border border-slate-800 hover:bg-slate-800/80 transition-all duration-150 flex items-center justify-between active:scale-[0.99] card-dark-shadow">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-indigo-400" data-icon="help_center">help_center</span>
+<span class="">Help &amp; AI Financial Concierge</span>
+</div>
+<span class="material-symbols-outlined text-slate-500" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="w-full py-3.5 px-5 rounded-2xl bg-rose-950/40 text-rose-300 font-bold text-sm border border-rose-800/50 hover:bg-rose-900/40 transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.99] card-dark-shadow">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span class="">Log Out from SPENDORA</span>
+</button>
+</section>
+</main>
+<!-- 7. DOCKED SIGNATURE BOTTOM NAVIGATION BAR (Anchored strictly to Dark Mode FinTech Tokens) -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto z-50 flex justify-around items-center px-6 py-3 bg-[#0b0f19]/95 backdrop-blur-lg border-t border-slate-800/90 rounded-t-[24px] shadow-[0_-8px_25px_rgba(0,0,0,0.6)]"><button aria-label="Home" class="p-2 text-slate-400 hover:text-purple-400 transition-colors duration-150 active:scale-90 flex items-center justify-center"><span class="material-symbols-outlined text-[24px]" data-icon="home">home</span></button><button aria-label="History" class="p-2 text-slate-400 hover:text-purple-400 transition-colors duration-150 active:scale-90 flex items-center justify-center"><span class="material-symbols-outlined text-[24px]" data-icon="receipt_long">receipt_long</span></button><button aria-label="AI Assist" class="-mt-6 p-3.5 rounded-full bg-gradient-to-tr from-purple-600 via-purple-600 to-indigo-700 text-white shadow-[0_6px_22px_rgba(168,85,247,0.45)] flex items-center justify-center active:scale-90 transition-transform duration-150 ring-4 ring-[#0b0f19]"><span class="material-symbols-outlined text-[26px] font-bold" data-icon="auto_awesome">auto_awesome</span></button><button aria-label="Analytics" class="p-2 text-slate-400 hover:text-purple-400 transition-colors duration-150 active:scale-90 flex items-center justify-center"><span class="material-symbols-outlined text-[24px]" data-icon="bar_chart">bar_chart</span></button><button aria-label="Settings" class="p-2 text-purple-400 flex flex-col items-center justify-center active:scale-90 transition-transform duration-150"><span class="material-symbols-outlined fill-icon text-[24px] text-purple-400" data-icon="settings" style="font-variation-settings: 'FILL' 1;">settings</span><span class="w-1.5 h-1.5 bg-purple-400 rounded-full mt-1 shadow-[0_0_8px_rgba(192,132,252,0.8)]"></span></button></nav>
+<script id="theme-handler-script">
+window.setThemeMode = function(mode) {
+  localStorage.setItem('theme', mode);
+  let isDark = true;
+  if (mode === 'light') {
+    isDark = false;
+  } else if (mode === 'system') {
+    isDark = !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  }
+  if (isDark) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+
+  // Update top header toggle button icon
+  const headerIcon = document.getElementById('header-theme-icon');
+  if (headerIcon) {
+    headerIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+    headerIcon.setAttribute('data-icon', isDark ? 'light_mode' : 'dark_mode');
+  }
+
+  const activeClasses = ['bg-indigo-600', 'text-white', 'font-bold', 'shadow-lg', 'shadow-indigo-600/30', 'border', 'border-indigo-400/30'];
+  const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'font-medium', 'border-transparent'];
+
+  ['light', 'dark', 'system'].forEach(function(m) {
+    const btn = document.getElementById('theme-btn-' + m);
+    if (!btn) return;
+    if (m === mode) {
+      btn.classList.remove(...inactiveClasses);
+      btn.classList.add(...activeClasses);
+    } else {
+      btn.classList.remove(...activeClasses);
+      btn.classList.add(...inactiveClasses);
+    }
+  });
+};
+
+(function() {
+  const stored = localStorage.getItem('theme') || 'dark';
+  window.setThemeMode(stored);
+})();
+</script>
+
+
+</body></html>

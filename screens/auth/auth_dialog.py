@@ -1,19 +1,22 @@
 """
-Leaksee — Cloud Account (Register / Login), Backup & Storage Optimization Dialog.
+Leaksee — Google Sign-In, Google Drive Permission, Cloud Sync & Account Switcher Dialogs.
 
-Provides a clean modal UI for:
-- User Registration & Sign In (Supabase Auth)
-- Supabase URL & Anon Key configuration
-- One-tap Cloud Backup, Restore from Cloud, and Cloud Storage Optimization
+Provides:
+- Direct Google OAuth login (step 1: identity) followed by optional Google Drive
+  backup permission prompt (step 2: drive.file scope, 15 GB private per user)
+- Email/Password registration & sign-in (when Supabase backend is configured)
+- Multi-account switching & "+ Add Another Leaksee Account"
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Callable, Dict, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, Optional
 
 import flet as ft
 
@@ -28,8 +31,12 @@ from config.settings import (
     COLOR_SECONDARY,
     COLOR_SURFACE_CARD,
     COLOR_SURFACE_LOW,
+    CURRENCY_SYMBOLS,
+    DEFAULT_CURRENCY,
+    PROFESSIONS,
 )
 from config.theme_manager import theme_manager
+from services.google_drive_service import GoogleDriveService
 from services.profile_service import ProfileService
 from services.supabase_service import SupabaseService
 from utils.storage import is_android
@@ -37,6 +44,27 @@ from utils.storage import is_android
 logger = logging.getLogger(__name__)
 
 _ACTIVE_OAUTH_HANDLERS: Dict[int, Callable[[str], None]] = {}
+_ACCOUNT_CHANGE_HOOKS: Dict[int, Callable[[], None]] = {}
+
+
+def set_account_change_hook(page: ft.Page, fn: Optional[Callable[[], None]]) -> None:
+    """Register an app-wide callback invoked whenever the active Leaksee account shifts."""
+    if page is None:
+        return
+    if fn is None:
+        _ACCOUNT_CHANGE_HOOKS.pop(id(page), None)
+    else:
+        _ACCOUNT_CHANGE_HOOKS[id(page)] = fn
+
+
+def notify_account_changed(page: ft.Page) -> None:
+    """Notify main shell listeners that the active Leaksee account changed."""
+    hook = _ACCOUNT_CHANGE_HOOKS.get(id(page))
+    if hook:
+        try:
+            hook()
+        except Exception as ex:
+            logger.debug("Account change hook error: %s", ex)
 
 
 def is_oauth_callback_route(route: str) -> bool:
@@ -51,7 +79,7 @@ def is_oauth_callback_route(route: str) -> bool:
 
 
 def handle_oauth_route(page: ft.Page, route: str) -> bool:
-    """Dispatch an incoming deep-link / OAuth route to the open dialog or service."""
+    """Dispatch an incoming deep-link / OAuth route to the active dialog or Google service."""
     if not is_oauth_callback_route(route):
         return False
 
@@ -63,12 +91,12 @@ def handle_oauth_route(page: ft.Page, route: str) -> bool:
     try:
         prof = ProfileService()
         user = prof.get_current_user()
-        local_user_id = user.id if user else 1
-        res = SupabaseService().handle_oauth_callback_url(local_user_id, route)
+        uid = user.id if user else 1
+        res = GoogleDriveService().handle_oauth_callback_url(uid, route)
         if page is not None:
             sb = ft.SnackBar(
                 content=ft.Text(
-                    f"Signed in with Google ({res.get('email') or 'Cloud Account'})!",
+                    f"Signed in with Google ({res.get('email') or 'Google Account'})!",
                     color="#FFFFFF",
                 ),
                 bgcolor=COLOR_EMERALD_ACCENT,
@@ -77,20 +105,11 @@ def handle_oauth_route(page: ft.Page, route: str) -> bool:
                 page.overlay.append(sb)
             page.snack_bar = sb
             sb.open = True
+            notify_account_changed(page)
             page.update()
         return True
     except Exception as ex:
         logger.warning("OAuth route handling failed: %s", ex)
-        if page is not None:
-            sb = ft.SnackBar(
-                content=ft.Text(f"Google sign-in error: {ex}", color="#FFFFFF"),
-                bgcolor=COLOR_ERROR,
-            )
-            if hasattr(page, "overlay"):
-                page.overlay.append(sb)
-            page.snack_bar = sb
-            sb.open = True
-            page.update()
         return False
 
 
@@ -98,11 +117,21 @@ def _launch_external_url(page: ft.Page, url: str) -> None:
     """Open an external URL cleanly in Flet 1.0 (Android & Desktop)."""
     launched = False
     try:
-        launcher = ft.UrlLauncher()
+        launcher = getattr(page, "_leaksee_url_launcher", None)
+        newly_created = launcher is None
+        if newly_created:
+            launcher = ft.UrlLauncher()
+            setattr(page, "_leaksee_url_launcher", launcher)
         if hasattr(page, "services") and isinstance(page.services, list) and launcher not in page.services:
             page.services.append(launcher)
         if hasattr(page, "run_task"):
             async def _do_launch():
+                if newly_created:
+                    try:
+                        page.update()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.05)
                 await launcher.launch_url(url, mode=ft.LaunchMode.EXTERNAL_APPLICATION)
             page.run_task(_do_launch)
             launched = True
@@ -113,8 +142,120 @@ def _launch_external_url(page: ft.Page, url: str) -> None:
         webbrowser.open(url)
 
 
-def _start_desktop_oauth_listener(on_callback: Callable[[str], None]) -> str:
-    """Start a temporary 127.0.0.1 HTTP server for Desktop Google OAuth redirect."""
+def _ensure_page_file_picker(page: ft.Page) -> tuple[ft.FilePicker, bool]:
+    """Attach and return a cached Flet 1.0 FilePicker service on the Page."""
+    fp = getattr(page, "_leaksee_file_picker", None)
+    newly_created = fp is None
+    if newly_created:
+        fp = ft.FilePicker()
+        setattr(page, "_leaksee_file_picker", fp)
+    if hasattr(page, "services") and isinstance(page.services, list) and fp not in page.services:
+        page.services.append(fp)
+    return fp, newly_created
+
+
+def trigger_backup_to_drive_files(
+    page: ft.Page,
+    user_id: int,
+    on_success: Optional[Callable[[str], None]] = None,
+    on_error: Optional[Callable[[str], None]] = None,
+) -> None:
+    """Open Android/Desktop system Save File dialog (including Google Drive) with backup JSON bytes."""
+    if not page:
+        return
+    try:
+        filename, backup_bytes = GoogleDriveService().export_backup_bytes(user_id)
+        fp, newly_created = _ensure_page_file_picker(page)
+
+        async def _run_save():
+            try:
+                if newly_created:
+                    try:
+                        page.update()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.05)
+                saved = await fp.save_file(
+                    dialog_title="Save Leaksee Backup to Google Drive / Files",
+                    file_name=filename,
+                    file_type=ft.FilePickerFileType.ANY,
+                    src_bytes=backup_bytes,
+                )
+                if not saved:
+                    return
+                # Desktop fallback: ensure file bytes exist on disk if save_file only returned a path
+                try:
+                    p = Path(saved)
+                    if not p.exists() and not is_android():
+                        p.write_bytes(backup_bytes)
+                except Exception:
+                    pass
+                if on_success:
+                    on_success(str(saved))
+            except Exception as ex:
+                if on_error:
+                    on_error(str(ex))
+
+        if hasattr(page, "run_task"):
+            page.run_task(_run_save)
+        else:
+            raise RuntimeError("Async task runner unavailable.")
+    except Exception as ex:
+        if on_error:
+            on_error(str(ex))
+
+
+def trigger_restore_from_drive_files(
+    page: ft.Page,
+    user_id: int,
+    on_success: Optional[Callable[[Dict[str, Any]], None]] = None,
+    on_error: Optional[Callable[[str], None]] = None,
+) -> None:
+    """Open Android/Desktop system File Picker (including Google Drive) to restore a Leaksee JSON backup."""
+    if not page:
+        return
+    try:
+        fp, newly_created = _ensure_page_file_picker(page)
+
+        async def _run_pick():
+            try:
+                if newly_created:
+                    try:
+                        page.update()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.05)
+                picked = await fp.pick_files(
+                    dialog_title="Select Leaksee Backup JSON (Google Drive / Files)",
+                    file_type=ft.FilePickerFileType.ANY,
+                    allow_multiple=False,
+                    with_data=True,
+                )
+                if not picked:
+                    return
+                chosen = picked[0]
+                raw_bytes = getattr(chosen, "bytes", None)
+                if not raw_bytes and getattr(chosen, "path", None):
+                    raw_bytes = Path(chosen.path).read_bytes()
+                res = GoogleDriveService().import_backup_bytes(user_id, raw_bytes or b"")
+                notify_account_changed(page)
+                if on_success:
+                    on_success(res)
+            except Exception as ex:
+                if on_error:
+                    on_error(str(ex))
+
+        if hasattr(page, "run_task"):
+            page.run_task(_run_pick)
+        else:
+            raise RuntimeError("Async task runner unavailable.")
+    except Exception as ex:
+        if on_error:
+            on_error(str(ex))
+
+
+def _start_loopback_oauth_listener(on_callback: Callable[[str], None]) -> str:
+    """Start a temporary 127.0.0.1 HTTP server to capture Google OAuth redirect."""
     done_event = threading.Event()
 
     class _OAuthCallbackHandler(BaseHTTPRequestHandler):
@@ -138,10 +279,9 @@ def _start_desktop_oauth_listener(on_callback: Callable[[str], None]) -> str:
                 try:
                     on_callback(path)
                 except Exception as ex:
-                    logger.warning("Desktop OAuth callback processing error: %s", ex)
+                    logger.warning("OAuth callback processing error: %s", ex)
                 return
 
-            # Implicit fragment (#access_token=...) bridge: forward fragment via query string
             bridge_html = (
                 "<html><body style='font-family:sans-serif;text-align:center;padding:48px;'>"
                 "<h3>Completing Leaksee Google Sign-In...</h3>"
@@ -177,19 +317,245 @@ def _start_desktop_oauth_listener(on_callback: Callable[[str], None]) -> str:
     return f"http://127.0.0.1:{port}/callback"
 
 
+def show_google_drive_permission_dialog(
+    page: ft.Page,
+    user_id: int,
+    email: str = "",
+    on_done: Optional[Callable[[], None]] = None,
+) -> None:
+    """
+    Ask user permission to access Google Drive after successful Google login.
+    If granted, requests incremental ``drive.file`` OAuth permission and restores
+    any existing Drive backup for that account. If skipped, finishes cleanly.
+    """
+    if not page:
+        return
+
+    gdrive = GoogleDriveService()
+    is_dark = theme_manager.is_dark()
+    card_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+    input_bg = "#0F1726" if is_dark else COLOR_SURFACE_LOW
+    border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+    text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+    sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
+    primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+    status_lbl = ft.Text("", size=11, visible=False)
+    code_field = ft.TextField(
+        label="Paste redirect URL or code (if needed)",
+        border_color=border_col,
+        dense=True,
+        text_size=12,
+    )
+    fallback_box = ft.Container(visible=False, content=code_field)
+
+    def _finish():
+        _ACTIVE_OAUTH_HANDLERS.pop(id(page), None)
+        dlg.open = False
+        try:
+            page.update()
+        except Exception:
+            pass
+        notify_account_changed(page)
+        if on_done:
+            on_done()
+
+    def _on_skip(e=None):
+        gdrive.set_drive_skipped(user_id, True)
+        _finish()
+
+    def _complete_drive_grant(raw_cb: str):
+        try:
+            res = gdrive.handle_oauth_callback_url(user_id, raw_cb)
+            target_uid = res.get("local_user_id", user_id)
+            try:
+                gdrive.restore_from_drive(target_uid)
+            except Exception as ex:
+                logger.debug("Drive initial restore check skipped: %s", ex)
+            _finish()
+        except Exception as ex:
+            status_lbl.value = f"Google Drive permission error: {ex}"
+            status_lbl.color = COLOR_ERROR
+            status_lbl.visible = True
+            try:
+                page.update()
+            except Exception:
+                pass
+
+    def _on_allow(e=None):
+        try:
+            redirect_to = _start_loopback_oauth_listener(_complete_drive_grant)
+            auth_url, _ = gdrive.create_oauth_url(
+                user_id,
+                redirect_to=redirect_to,
+                include_drive=True,
+                login_hint=email,
+            )
+            _ACTIVE_OAUTH_HANDLERS[id(page)] = _complete_drive_grant
+            fallback_box.visible = True
+            status_lbl.value = "Approve Google Drive backup access in your browser..."
+            status_lbl.color = primary_col
+            status_lbl.visible = True
+            try:
+                page.update()
+            except Exception:
+                pass
+            _launch_external_url(page, auth_url)
+        except Exception as ex:
+            status_lbl.value = str(ex)
+            status_lbl.color = COLOR_ERROR
+            status_lbl.visible = True
+            try:
+                page.update()
+            except Exception:
+                pass
+
+    dlg = ft.AlertDialog(
+        modal=True,
+        bgcolor=card_bg,
+        title=ft.Row(
+            spacing=8,
+            controls=[
+                ft.Icon(ft.Icons.ADD_TO_DRIVE, color=COLOR_EMERALD_ACCENT, size=24),
+                ft.Text("Connect Google Drive?", size=17, weight=ft.FontWeight.W_800, color=text_col),
+            ],
+        ),
+        content=ft.Container(
+            width=350,
+            content=ft.Column(
+                spacing=10,
+                tight=True,
+                controls=[
+                    ft.Container(
+                        bgcolor=input_bg,
+                        border=ft.Border.all(1, border_col),
+                        border_radius=12,
+                        padding=ft.Padding.all(10),
+                        content=ft.Column(
+                            spacing=4,
+                            controls=[
+                                ft.Text(
+                                    f"Signed in as {email or 'Google Account'}",
+                                    size=12,
+                                    weight=ft.FontWeight.W_700,
+                                    color=COLOR_EMERALD_ACCENT,
+                                ),
+                                ft.Text(
+                                    "Allow Leaksee to save encrypted backups & old transactions inside a private 'Leaksee' folder in your own 15 GB Google Drive.",
+                                    size=11,
+                                    color=sub_col,
+                                ),
+                                ft.Text(
+                                    "Privacy: Leaksee can only access files it creates.",
+                                    size=10,
+                                    weight=ft.FontWeight.W_600,
+                                    color=text_col,
+                                ),
+                            ],
+                        ),
+                    ),
+                    fallback_box,
+                    status_lbl,
+                ],
+            ),
+        ),
+        actions=[
+            ft.TextButton("Skip for Now", on_click=_on_skip),
+            ft.ElevatedButton(
+                "Allow Drive Access",
+                bgcolor=COLOR_EMERALD_ACCENT,
+                color="#FFFFFF",
+                on_click=_on_allow,
+            ),
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+    )
+    page.overlay.append(dlg)
+    dlg.open = True
+    try:
+        page.update()
+    except Exception:
+        pass
+
+
+def start_google_login_flow(
+    page: ft.Page,
+    on_complete: Optional[Callable[[], None]] = None,
+    on_error: Optional[Callable[[str], None]] = None,
+    include_drive: bool = False,
+) -> bool:
+    """
+    Launch direct Google OAuth PKCE flow from Welcome, Account Dialog, or Settings.
+    After login succeeds, asks Google Drive permission via dialog (unless already granted).
+    """
+    if not page:
+        return False
+
+    prof = ProfileService()
+    curr = prof.get_current_user()
+    uid = curr.id if curr else 1
+    gdrive = GoogleDriveService()
+
+    def _on_cb(raw_cb: str):
+        try:
+            res = gdrive.handle_oauth_callback_url(uid, raw_cb)
+            target_uid = res.get("local_user_id", uid)
+            if include_drive or res.get("drive_connected"):
+                try:
+                    gdrive.restore_from_drive(target_uid)
+                except Exception:
+                    pass
+                notify_account_changed(page)
+                if on_complete:
+                    on_complete()
+            else:
+                notify_account_changed(page)
+                show_google_drive_permission_dialog(
+                    page,
+                    user_id=target_uid,
+                    email=res.get("email", ""),
+                    on_done=on_complete,
+                )
+        except Exception as ex:
+            if on_error:
+                on_error(str(ex))
+
+    try:
+        redirect_to = _start_loopback_oauth_listener(_on_cb)
+        auth_url, _ = gdrive.create_oauth_url(uid, redirect_to=redirect_to, include_drive=include_drive)
+        _ACTIVE_OAUTH_HANDLERS[id(page)] = _on_cb
+        _launch_external_url(page, auth_url)
+        return True
+    except Exception as ex:
+        if on_error:
+            on_error(str(ex))
+        else:
+            sb = ft.SnackBar(content=ft.Text(str(ex), color="#FFFFFF"), bgcolor=COLOR_ERROR)
+            if hasattr(page, "overlay"):
+                page.overlay.append(sb)
+            page.snack_bar = sb
+            sb.open = True
+            try:
+                page.update()
+            except Exception:
+                pass
+        return False
+
+
 def show_cloud_account_dialog(
     page: ft.Page,
     on_change: Optional[Callable[[], None]] = None,
     initial_mode: str = "LOGIN",
 ) -> None:
-    """Open the Cloud Account (Register / Login / Backup / Storage Optimization) modal."""
+    """Open the Leaksee Account, Google Sign-In, Drive Backup & Account Switcher modal."""
     if not page:
         return
 
     supa = SupabaseService()
+    gdrive = GoogleDriveService()
     prof = ProfileService()
     user = prof.get_current_user()
-    local_user_id = user.id if user else 1
+    active_uid = [user.id if user else 1]
 
     is_dark = theme_manager.is_dark()
     card_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
@@ -213,6 +579,11 @@ def show_cloud_account_dialog(
         except Exception:
             pass
 
+    def _notify_all() -> None:
+        notify_account_changed(page)
+        if on_change:
+            on_change()
+
     def _close(e=None) -> None:
         _ACTIVE_OAUTH_HANDLERS.pop(id(page), None)
         dialog.open = False
@@ -223,73 +594,249 @@ def show_cloud_account_dialog(
         if on_change:
             on_change()
 
-    url_val, key_val = supa.get_config(local_user_id)
-    url_field = ft.TextField(
-        label="Supabase Project URL",
-        hint_text="https://xyzproject.supabase.co",
-        value=url_val,
-        border_color=border_col,
-        dense=True,
-    )
-    key_field = ft.TextField(
-        label="Supabase Anon Key",
-        hint_text="eyJhbGciOiJI...",
-        value=key_val,
-        password=True,
-        can_reveal_password=True,
-        border_color=border_col,
-        dense=True,
-    )
-    show_cfg = [not supa.is_configured(local_user_id)]
-
-    def _save_cfg(e=None) -> None:
+    def _switch_to_local_account(target_uid: int) -> None:
         try:
-            supa.set_config(local_user_id, url_field.value or "", key_field.value or "")
-            _show_status("Supabase credentials saved.", COLOR_EMERALD_ACCENT)
+            switched = prof.set_active_user(target_uid)
+            active_uid[0] = switched.id
+            _show_status(f"Switched to Leaksee account: {switched.name}", COLOR_EMERALD_ACCENT)
+            _rebuild_body()
+            _notify_all()
         except Exception as ex:
             _show_status(str(ex), COLOR_ERROR)
 
+    def _open_add_account_modal(e=None) -> None:
+        dialog.open = False
+        try:
+            page.update()
+        except Exception:
+            pass
+        show_add_leaksee_account_dialog(page, on_change=on_change)
+
     def _rebuild_body() -> None:
         body_col.controls.clear()
-        sess_info = supa.get_session_info(local_user_id)
-        stats = supa.get_storage_stats(local_user_id)
+        curr_user = prof.get_current_user()
+        uid = curr_user.id if curr_user else active_uid[0]
+        active_uid[0] = uid
+        g_info = gdrive.get_session_info(uid)
+        s_info = supa.get_session_info(uid)
+        l_info = prof.get_local_email_session(uid)
+        stats = gdrive.get_storage_stats(uid)
+        all_accounts = prof.list_users()
 
-        def _cfg_section() -> ft.Control:
-            if not show_cfg[0]:
-                return ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    controls=[
-                        ft.Text("Cloud Server: Supabase Ready", size=11, color=COLOR_EMERALD_ACCENT, weight=ft.FontWeight.W_600),
-                        ft.TextButton("Configure", on_click=lambda e: _toggle_cfg()),
-                    ],
+        def _accounts_section() -> ft.Control:
+            chips = []
+            for acc in all_accounts:
+                is_cur = acc.id == uid
+                acc_email = (
+                    prof.get_preference(acc.id, "cloud_user_email")
+                    or prof.get_preference(acc.id, "user_email")
+                    or f"{acc.profession}"
                 )
+                chips.append(
+                    ft.Container(
+                        bgcolor=ft.Colors.with_opacity(0.12, primary_col) if is_cur else card_bg,
+                        border=ft.Border.all(1.5 if is_cur else 1, primary_col if is_cur else border_col),
+                        border_radius=12,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+                        ink=True,
+                        on_click=(None if is_cur else (lambda e, aid=acc.id: _switch_to_local_account(aid))),
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            controls=[
+                                ft.Row(
+                                    spacing=8,
+                                    expand=True,
+                                    controls=[
+                                        ft.Icon(
+                                            ft.Icons.CHECK_CIRCLE if is_cur else ft.Icons.PERSON_OUTLINE,
+                                            size=16,
+                                            color=primary_col if is_cur else sub_col,
+                                        ),
+                                        ft.Column(
+                                            spacing=1,
+                                            expand=True,
+                                            controls=[
+                                                ft.Text(acc.name, size=12, weight=ft.FontWeight.W_700, color=text_col, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                                                ft.Text(acc_email, size=10, color=sub_col, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                                ft.Text(
+                                    "ACTIVE" if is_cur else "Switch",
+                                    size=10,
+                                    weight=ft.FontWeight.W_700,
+                                    color=primary_col if is_cur else COLOR_EMERALD_ACCENT,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+
             return ft.Container(
                 bgcolor=input_bg,
                 border=ft.Border.all(1, border_col),
-                border_radius=12,
+                border_radius=14,
                 padding=ft.Padding.all(10),
                 content=ft.Column(
-                    spacing=8,
+                    spacing=6,
                     controls=[
                         ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
-                                ft.Text("Supabase Cloud Config", size=12, weight=ft.FontWeight.W_700, color=text_col),
-                                ft.TextButton("Hide", on_click=lambda e: _toggle_cfg()) if supa.is_configured(local_user_id) else ft.Container(),
+                                ft.Text("LEAKSEE ACCOUNTS", size=10, weight=ft.FontWeight.W_800, color=sub_col),
+                                ft.TextButton("+ Add Account", on_click=_open_add_account_modal),
                             ],
                         ),
-                        url_field,
-                        key_field,
-                        ft.ElevatedButton("Save Cloud Config", bgcolor=primary_col, color="#FFFFFF", on_click=_save_cfg),
+                        *chips,
                     ],
                 ),
             )
 
-        if sess_info["signed_in"]:
+        def _file_backup_card() -> ft.Control:
+            return ft.Container(
+                bgcolor=input_bg,
+                border=ft.Border.all(1, border_col),
+                border_radius=14,
+                padding=ft.Padding.all(10),
+                content=ft.Column(
+                    spacing=6,
+                    controls=[
+                        ft.Text(
+                            "SAVE / RESTORE VIA GOOGLE DRIVE OR FILES",
+                            size=10,
+                            weight=ft.FontWeight.W_800,
+                            color=sub_col,
+                        ),
+                        ft.Text(
+                            "Uninstall-safe backup using Android's Google Drive / Files picker (zero login or keys needed).",
+                            size=11,
+                            color=text_col,
+                        ),
+                        ft.Row(
+                            spacing=8,
+                            controls=[
+                                ft.ElevatedButton(
+                                    "Save to Drive / Files",
+                                    expand=True,
+                                    bgcolor=primary_col,
+                                    color="#FFFFFF",
+                                    on_click=lambda e: _do_picker_backup(uid),
+                                ),
+                                ft.OutlinedButton(
+                                    "Restore File",
+                                    expand=True,
+                                    on_click=lambda e: _do_picker_restore(uid),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            )
+
+        if g_info["signed_in"]:
+            # Signed in directly with Google Account
+            drive_ok = g_info["drive_connected"]
+            drive_panel_controls = [
+                ft.Text(
+                    "GOOGLE DRIVE BACKUP (15 GB PER USER)",
+                    size=10,
+                    weight=ft.FontWeight.W_800,
+                    color=sub_col,
+                ),
+                ft.Text(
+                    f"Local DB: {stats['db_size_kb']} KB • {stats['local_transaction_count']} entries • {stats['archivable_count']} >90d • {stats['drive_archived_count']} archived in Drive",
+                    size=11,
+                    color=text_col,
+                ),
+            ]
+            if drive_ok:
+                drive_panel_controls.extend([
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            ft.ElevatedButton(
+                                "Backup Now",
+                                expand=True,
+                                bgcolor=primary_col,
+                                color="#FFFFFF",
+                                on_click=lambda e: _do_drive_backup(),
+                            ),
+                            ft.OutlinedButton(
+                                "Restore",
+                                expand=True,
+                                on_click=lambda e: _do_drive_restore(),
+                            ),
+                        ],
+                    ),
+                    ft.ElevatedButton(
+                        f"Optimize Storage (Move {stats['archivable_count']} >90d to Drive)",
+                        bgcolor=COLOR_SECONDARY,
+                        color="#FFFFFF",
+                        on_click=lambda e: _do_drive_optimize(),
+                    ),
+                    ft.TextButton(
+                        "Restore Archived History from Drive",
+                        on_click=lambda e: _do_drive_restore_archived(),
+                    ) if stats["drive_archived_count"] > 0 else ft.Container(),
+                ])
+            else:
+                drive_panel_controls.extend([
+                    ft.Text(
+                        "Google Drive permission was skipped. Grant access to back up & optimize storage privately in your Google Drive.",
+                        size=11,
+                        color=sub_col,
+                    ),
+                    ft.ElevatedButton(
+                        "Allow Google Drive Access",
+                        bgcolor=COLOR_EMERALD_ACCENT,
+                        color="#FFFFFF",
+                        on_click=lambda e: _prompt_drive_now(uid, g_info["email"]),
+                    ),
+                ])
+
             body_col.controls.extend([
                 ft.Container(
-                    bgcolor=f"{COLOR_EMERALD_ACCENT}15",
-                    border=ft.Border.all(1, f"{COLOR_EMERALD_ACCENT}44"),
+                    bgcolor=ft.Colors.with_opacity(0.10, COLOR_EMERALD_ACCENT),
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT)),
+                    border_radius=14,
+                    padding=ft.Padding.all(12),
+                    content=ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        controls=[
+                            ft.Column(
+                                spacing=2,
+                                expand=True,
+                                controls=[
+                                    ft.Text(
+                                        "Google Drive Active" if drive_ok else "Signed In with Google",
+                                        size=11,
+                                        weight=ft.FontWeight.W_800,
+                                        color=COLOR_EMERALD_ACCENT,
+                                    ),
+                                    ft.Text(g_info["email"] or "Google Account", size=13, weight=ft.FontWeight.W_700, color=text_col),
+                                ],
+                            ),
+                            ft.TextButton("Sign Out", on_click=lambda e: _do_logout(is_google=True)),
+                        ],
+                    ),
+                ),
+                ft.Container(
+                    bgcolor=input_bg,
+                    border=ft.Border.all(1, border_col),
+                    border_radius=14,
+                    padding=ft.Padding.all(12),
+                    content=ft.Column(spacing=6, controls=drive_panel_controls),
+                ),
+                _file_backup_card(),
+                _accounts_section(),
+                status_text,
+            ])
+        elif s_info["signed_in"]:
+            body_col.controls.extend([
+                ft.Container(
+                    bgcolor=ft.Colors.with_opacity(0.10, COLOR_EMERALD_ACCENT),
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT)),
                     border_radius=14,
                     padding=ft.Padding.all(12),
                     content=ft.Row(
@@ -300,10 +847,10 @@ def show_cloud_account_dialog(
                                 expand=True,
                                 controls=[
                                     ft.Text("Signed In (Cloud Active)", size=11, weight=ft.FontWeight.W_800, color=COLOR_EMERALD_ACCENT),
-                                    ft.Text(sess_info["email"], size=13, weight=ft.FontWeight.W_700, color=text_col),
+                                    ft.Text(s_info["email"], size=13, weight=ft.FontWeight.W_700, color=text_col),
                                 ],
                             ),
-                            ft.TextButton("Sign Out", on_click=lambda e: _do_logout()),
+                            ft.TextButton("Sign Out", on_click=lambda e: _do_logout(is_google=False)),
                         ],
                     ),
                 ),
@@ -324,41 +871,69 @@ def show_cloud_account_dialog(
                             ft.Row(
                                 spacing=8,
                                 controls=[
-                                    ft.ElevatedButton(
-                                        "Backup Now",
-                                        expand=True,
-                                        bgcolor=primary_col,
-                                        color="#FFFFFF",
-                                        on_click=lambda e: _do_backup(),
-                                    ),
-                                    ft.OutlinedButton(
-                                        "Restore",
-                                        expand=True,
-                                        on_click=lambda e: _do_restore(),
-                                    ),
+                                    ft.ElevatedButton("Backup Now", expand=True, bgcolor=primary_col, color="#FFFFFF", on_click=lambda e: _do_supa_backup()),
+                                    ft.OutlinedButton("Restore", expand=True, on_click=lambda e: _do_supa_restore()),
                                 ],
                             ),
                             ft.ElevatedButton(
                                 f"Optimize Storage (Move {stats['archivable_count']} >90d to Cloud)",
                                 bgcolor=COLOR_SECONDARY,
                                 color="#FFFFFF",
-                                on_click=lambda e: _do_optimize(),
+                                on_click=lambda e: _do_supa_optimize(),
                             ),
                             ft.TextButton(
                                 "Restore Archived History from Cloud",
-                                on_click=lambda e: _do_restore_archived(),
+                                on_click=lambda e: _do_supa_restore_archived(),
                             ) if stats["cloud_archived_count"] > 0 else ft.Container(),
                         ],
                     ),
                 ),
-                _cfg_section(),
+                _file_backup_card(),
+                _accounts_section(),
+                status_text,
+            ])
+        elif l_info["signed_in"]:
+            body_col.controls.extend([
+                ft.Container(
+                    bgcolor=ft.Colors.with_opacity(0.10, COLOR_EMERALD_ACCENT),
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT)),
+                    border_radius=14,
+                    padding=ft.Padding.all(12),
+                    content=ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        controls=[
+                            ft.Column(
+                                spacing=2,
+                                expand=True,
+                                controls=[
+                                    ft.Text("Signed In (Leaksee Account)", size=11, weight=ft.FontWeight.W_800, color=COLOR_EMERALD_ACCENT),
+                                    ft.Text(l_info["email"], size=13, weight=ft.FontWeight.W_700, color=text_col),
+                                ],
+                            ),
+                            ft.TextButton("Sign Out", on_click=lambda e: _do_logout(is_local=True)),
+                        ],
+                    ),
+                ),
+                ft.OutlinedButton(
+                    content=ft.Row(
+                        spacing=8,
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(ft.Icons.ADD_TO_DRIVE, size=18, color=primary_col),
+                            ft.Text("Connect Google for 15 GB Drive Backup", size=12, weight=ft.FontWeight.W_700, color=text_col),
+                        ],
+                    ),
+                    on_click=lambda e: _start_google_directly(uid),
+                ),
+                _file_backup_card(),
+                _accounts_section(),
                 status_text,
             ])
         else:
             is_reg = mode[0] == "REGISTER"
             name_field = ft.TextField(
                 label="Full Name",
-                value=user.name if user else "",
+                value=curr_user.name if curr_user else "",
                 border_color=border_col,
                 dense=True,
                 visible=is_reg,
@@ -366,7 +941,7 @@ def show_cloud_account_dialog(
             email_field = ft.TextField(
                 label="Email Address",
                 hint_text="you@example.com",
-                value=prof.get_preference(local_user_id, "cloud_user_email") or "",
+                value=prof.get_preference(uid, "cloud_user_email") or "",
                 border_color=border_col,
                 dense=True,
             )
@@ -380,29 +955,48 @@ def show_cloud_account_dialog(
 
             def _submit_auth(ev=None):
                 try:
-                    if url_field.value or key_field.value:
-                        supa.set_config(local_user_id, url_field.value or "", key_field.value or "")
-                    if is_reg:
-                        res = supa.register(
-                            local_user_id=local_user_id,
-                            email=email_field.value or "",
-                            password=pass_field.value or "",
-                            full_name=name_field.value or "",
-                        )
-                        if res.get("confirmation_required"):
-                            _show_status(
-                                f"Account created! Check {res['email']} to confirm email, then Sign In.",
-                                COLOR_PRIMARY,
+                    if supa.is_configured(uid):
+                        if is_reg:
+                            res = supa.register(
+                                local_user_id=uid,
+                                email=email_field.value or "",
+                                password=pass_field.value or "",
+                                full_name=name_field.value or "",
                             )
-                            mode[0] = "LOGIN"
-                            _rebuild_body()
+                            if res.get("confirmation_required"):
+                                _show_status(
+                                    f"Account created! Check {res['email']} to confirm email, then Sign In.",
+                                    COLOR_PRIMARY,
+                                )
+                                mode[0] = "LOGIN"
+                                _rebuild_body()
+                            else:
+                                _show_status("Account created & shifted to your Leaksee profile!", COLOR_EMERALD_ACCENT)
+                                _rebuild_body()
+                                _notify_all()
                         else:
-                            _show_status("Account created & signed in!", COLOR_EMERALD_ACCENT)
+                            supa.login(uid, email_field.value or "", pass_field.value or "")
+                            _show_status("Signed in & switched to your Leaksee account!", COLOR_EMERALD_ACCENT)
                             _rebuild_body()
+                            _notify_all()
                     else:
-                        supa.login(local_user_id, email_field.value or "", pass_field.value or "")
-                        _show_status("Signed in to Supabase Cloud!", COLOR_EMERALD_ACCENT)
+                        if is_reg:
+                            acc = prof.register_local_email_account(
+                                email=email_field.value or "",
+                                password=pass_field.value or "",
+                                full_name=name_field.value or "",
+                            )
+                            active_uid[0] = acc.id
+                            _show_status(f"Registered & signed in as {acc.name}!", COLOR_EMERALD_ACCENT)
+                        else:
+                            acc = prof.login_local_email_account(
+                                email=email_field.value or "",
+                                password=pass_field.value or "",
+                            )
+                            active_uid[0] = acc.id
+                            _show_status(f"Signed in & switched to {acc.name}!", COLOR_EMERALD_ACCENT)
                         _rebuild_body()
+                        _notify_all()
                 except Exception as ex:
                     _show_status(str(ex), COLOR_ERROR)
 
@@ -413,40 +1007,45 @@ def show_cloud_account_dialog(
 
             oauth_callback_field = ft.TextField(
                 label="Paste redirect URL or code (if browser didn't auto-return)",
-                hint_text="leaksee://auth-callback?code=...",
+                hint_text="http://127.0.0.1:.../callback?code=...",
                 border_color=border_col,
                 dense=True,
                 text_size=12,
             )
 
-            def _complete_oauth(raw_callback: str) -> None:
+            def _complete_google_login(raw_callback: str) -> None:
                 try:
-                    res = supa.handle_oauth_callback_url(local_user_id, raw_callback)
+                    res = gdrive.handle_oauth_callback_url(uid, raw_callback)
                     show_manual_oauth[0] = False
-                    _show_status(
-                        f"Signed in with Google ({res.get('email') or 'Cloud Account'})!",
-                        COLOR_EMERALD_ACCENT,
-                    )
+                    target_uid = res.get("local_user_id", uid)
                     _rebuild_body()
-                    if on_change:
-                        on_change()
+                    _notify_all()
+                    if not res.get("drive_connected"):
+                        dialog.open = False
+                        try:
+                            page.update()
+                        except Exception:
+                            pass
+                        show_google_drive_permission_dialog(
+                            page,
+                            user_id=target_uid,
+                            email=res.get("email", ""),
+                            on_done=on_change,
+                        )
+                    else:
+                        _show_status(
+                            f"Signed in with Google ({res.get('email') or 'Google Account'})!",
+                            COLOR_EMERALD_ACCENT,
+                        )
                 except Exception as ex:
                     _show_status(f"Google sign-in failed: {ex}", COLOR_ERROR)
 
-            _ACTIVE_OAUTH_HANDLERS[id(page)] = _complete_oauth
+            _ACTIVE_OAUTH_HANDLERS[id(page)] = _complete_google_login
 
             def _start_google_oauth(ev=None) -> None:
                 try:
-                    if url_field.value or key_field.value:
-                        supa.set_config(local_user_id, url_field.value or "", key_field.value or "")
-                    if is_android():
-                        redirect_to = "leaksee://auth-callback"
-                    else:
-                        redirect_to = _start_desktop_oauth_listener(_complete_oauth)
-                    auth_url, _verifier = supa.create_google_oauth_url(
-                        local_user_id,
-                        redirect_to=redirect_to,
-                    )
+                    redirect_to = _start_loopback_oauth_listener(_complete_google_login)
+                    auth_url, _ = gdrive.create_oauth_url(uid, redirect_to=redirect_to, include_drive=False)
                     show_manual_oauth[0] = True
                     _rebuild_body()
                     _launch_external_url(page, auth_url)
@@ -477,13 +1076,39 @@ def show_cloud_account_dialog(
                             "Complete Google Sign-In",
                             bgcolor=COLOR_EMERALD_ACCENT,
                             color="#FFFFFF",
-                            on_click=lambda e: _complete_oauth(oauth_callback_field.value or ""),
+                            on_click=lambda e: _complete_google_login(oauth_callback_field.value or ""),
                         ),
                     ],
                 ),
             )
 
             body_col.controls.extend([
+                ft.OutlinedButton(
+                    content=ft.Row(
+                        spacing=8,
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=18, color=primary_col),
+                            ft.Text("Continue with Google", size=13, weight=ft.FontWeight.W_700, color=text_col),
+                        ],
+                    ),
+                    style=ft.ButtonStyle(
+                        side=ft.BorderSide(1.5, primary_col),
+                        shape=ft.RoundedRectangleBorder(radius=12),
+                        padding=ft.Padding.symmetric(vertical=12, horizontal=12),
+                    ),
+                    on_click=_start_google_oauth,
+                ),
+                manual_oauth_box,
+                ft.Row(
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Container(expand=True, height=1, bgcolor=border_col),
+                        ft.Text("OR EMAIL", size=10, weight=ft.FontWeight.W_700, color=sub_col),
+                        ft.Container(expand=True, height=1, bgcolor=border_col),
+                    ],
+                ),
                 ft.Row(
                     spacing=8,
                     controls=[
@@ -509,7 +1134,6 @@ def show_cloud_account_dialog(
                         ),
                     ],
                 ),
-                _cfg_section(),
                 name_field,
                 email_field,
                 pass_field,
@@ -519,32 +1143,8 @@ def show_cloud_account_dialog(
                     color="#FFFFFF",
                     on_click=_submit_auth,
                 ),
-                ft.Row(
-                    spacing=8,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    controls=[
-                        ft.Container(expand=True, height=1, bgcolor=border_col),
-                        ft.Text("OR", size=10, weight=ft.FontWeight.W_700, color=sub_col),
-                        ft.Container(expand=True, height=1, bgcolor=border_col),
-                    ],
-                ),
-                ft.OutlinedButton(
-                    content=ft.Row(
-                        spacing=8,
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        controls=[
-                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=18, color=primary_col),
-                            ft.Text("Continue with Google", size=13, weight=ft.FontWeight.W_700, color=text_col),
-                        ],
-                    ),
-                    style=ft.ButtonStyle(
-                        side=ft.BorderSide(1, border_col),
-                        shape=ft.RoundedRectangleBorder(radius=12),
-                        padding=ft.Padding.symmetric(vertical=12, horizontal=12),
-                    ),
-                    on_click=_start_google_oauth,
-                ),
-                manual_oauth_box,
+                _file_backup_card(),
+                _accounts_section(),
                 status_text,
             ])
 
@@ -553,18 +1153,128 @@ def show_cloud_account_dialog(
         except Exception:
             pass
 
-    def _toggle_cfg() -> None:
-        show_cfg[0] = not show_cfg[0]
-        _rebuild_body()
+    def _prompt_drive_now(uid: int, email: str) -> None:
+        dialog.open = False
+        try:
+            page.update()
+        except Exception:
+            pass
+        show_google_drive_permission_dialog(page, user_id=uid, email=email, on_done=on_change)
 
-    def _do_logout() -> None:
-        supa.logout(local_user_id)
+    def _start_google_directly(uid: int) -> None:
+        try:
+            def _cb(raw_callback: str) -> None:
+                res = gdrive.handle_oauth_callback_url(uid, raw_callback)
+                _rebuild_body()
+                _notify_all()
+                if not res.get("drive_connected"):
+                    dialog.open = False
+                    try:
+                        page.update()
+                    except Exception:
+                        pass
+                    show_google_drive_permission_dialog(
+                        page,
+                        user_id=res.get("local_user_id", uid),
+                        email=res.get("email", ""),
+                        on_done=on_change,
+                    )
+
+            redirect_to = _start_loopback_oauth_listener(_cb)
+            auth_url, _ = gdrive.create_oauth_url(uid, redirect_to=redirect_to, include_drive=False)
+            _ACTIVE_OAUTH_HANDLERS[id(page)] = _cb
+            _launch_external_url(page, auth_url)
+        except Exception as ex:
+            _show_status(str(ex), COLOR_ERROR)
+
+    def _do_logout(is_google: bool = False, is_local: bool = False) -> None:
+        if is_google:
+            gdrive.logout(active_uid[0])
+        elif is_local:
+            prof.logout_local_email_account(active_uid[0])
+        else:
+            supa.logout(active_uid[0])
         _show_status("Signed out.", sub_col)
         _rebuild_body()
+        _notify_all()
 
-    def _do_backup() -> None:
+    def _do_picker_backup(uid: int) -> None:
+        trigger_backup_to_drive_files(
+            page,
+            uid,
+            on_success=lambda _path: (
+                _show_status("Backup saved to Google Drive / Files!", COLOR_EMERALD_ACCENT),
+                _rebuild_body(),
+            ),
+            on_error=lambda msg: _show_status(f"Save failed: {msg}", COLOR_ERROR),
+        )
+
+    def _do_picker_restore(uid: int) -> None:
+        def _done(res: Dict[str, Any]) -> None:
+            _show_status(
+                f"Restored {res['restored_transactions']} txns & {res['restored_subscriptions']} subscriptions!",
+                COLOR_EMERALD_ACCENT,
+            )
+            _rebuild_body()
+            _notify_all()
+
+        trigger_restore_from_drive_files(
+            page,
+            uid,
+            on_success=_done,
+            on_error=lambda msg: _show_status(f"Restore failed: {msg}", COLOR_ERROR),
+        )
+
+    def _do_drive_backup() -> None:
         try:
-            res = supa.backup_to_cloud(local_user_id)
+            res = gdrive.backup_to_drive(active_uid[0])
+            _show_status(
+                f"Backed up {res['transactions_backed_up']} txns & {res['subscriptions_backed_up']} subscriptions to Google Drive!",
+                COLOR_EMERALD_ACCENT,
+            )
+            _rebuild_body()
+        except Exception as ex:
+            _show_status(f"Drive backup failed: {ex}", COLOR_ERROR)
+
+    def _do_drive_restore() -> None:
+        try:
+            res = gdrive.restore_from_drive(active_uid[0])
+            if not res.get("found"):
+                _show_status("No Leaksee backup found yet in this Google Drive.", COLOR_PRIMARY)
+            else:
+                _show_status(
+                    f"Restored {res['restored_transactions']} txns & {res['restored_subscriptions']} subscriptions from Google Drive.",
+                    COLOR_EMERALD_ACCENT,
+                )
+            _rebuild_body()
+            _notify_all()
+        except Exception as ex:
+            _show_status(f"Drive restore failed: {ex}", COLOR_ERROR)
+
+    def _do_drive_optimize() -> None:
+        try:
+            res = gdrive.optimize_local_storage(active_uid[0], keep_days=90)
+            _show_status(
+                f"Archived {res['archived_count']} old entries to Google Drive ({res['reclaimed_bytes'] / 1024:.1f} KB freed).",
+                COLOR_EMERALD_ACCENT,
+            )
+            _rebuild_body()
+            _notify_all()
+        except Exception as ex:
+            _show_status(f"Optimization failed: {ex}", COLOR_ERROR)
+
+    def _do_drive_restore_archived() -> None:
+        try:
+            res = gdrive.restore_archived_from_drive(active_uid[0])
+            _show_status(f"Restored {res['restored_count']} archived entries from Google Drive.", COLOR_EMERALD_ACCENT)
+            _rebuild_body()
+            _notify_all()
+        except Exception as ex:
+            _show_status(f"Restore failed: {ex}", COLOR_ERROR)
+
+    def _do_supa_backup() -> None:
+        try:
+            res = supa.backup_to_cloud(active_uid[0])
             _show_status(
                 f"Backed up {res['transactions_backed_up']} txns & {res['subscriptions_backed_up']} subscriptions!",
                 COLOR_EMERALD_ACCENT,
@@ -573,33 +1283,36 @@ def show_cloud_account_dialog(
         except Exception as ex:
             _show_status(f"Backup failed: {ex}", COLOR_ERROR)
 
-    def _do_restore() -> None:
+    def _do_supa_restore() -> None:
         try:
-            res = supa.restore_from_cloud(local_user_id)
+            res = supa.restore_from_cloud(active_uid[0])
             _show_status(
                 f"Restored {res['restored_transactions']} txns & {res['restored_subscriptions']} subscriptions.",
                 COLOR_EMERALD_ACCENT,
             )
             _rebuild_body()
+            _notify_all()
         except Exception as ex:
             _show_status(f"Restore failed: {ex}", COLOR_ERROR)
 
-    def _do_optimize() -> None:
+    def _do_supa_optimize() -> None:
         try:
-            res = supa.optimize_local_storage(local_user_id, keep_days=90)
+            res = supa.optimize_local_storage(active_uid[0], keep_days=90)
             _show_status(
                 f"Archived {res['archived_count']} old entries to Cloud ({res['reclaimed_bytes'] / 1024:.1f} KB freed).",
                 COLOR_EMERALD_ACCENT,
             )
             _rebuild_body()
+            _notify_all()
         except Exception as ex:
             _show_status(f"Optimization failed: {ex}", COLOR_ERROR)
 
-    def _do_restore_archived() -> None:
+    def _do_supa_restore_archived() -> None:
         try:
-            res = supa.restore_archived_transactions(local_user_id)
+            res = supa.restore_archived_transactions(active_uid[0])
             _show_status(f"Restored {res['restored_count']} archived entries locally.", COLOR_EMERALD_ACCENT)
             _rebuild_body()
+            _notify_all()
         except Exception as ex:
             _show_status(f"Restore failed: {ex}", COLOR_ERROR)
 
@@ -609,8 +1322,8 @@ def show_cloud_account_dialog(
         title=ft.Row(
             spacing=8,
             controls=[
-                ft.Icon(ft.Icons.CLOUD_DONE, color=primary_col, size=22),
-                ft.Text("Cloud Account & Storage", size=17, weight=ft.FontWeight.W_800, color=text_col),
+                ft.Icon(ft.Icons.ACCOUNT_CIRCLE, color=primary_col, size=22),
+                ft.Text("Leaksee Account & Drive", size=17, weight=ft.FontWeight.W_800, color=text_col),
             ],
         ),
         content=ft.Container(width=360, content=body_col),
@@ -623,6 +1336,113 @@ def show_cloud_account_dialog(
     _rebuild_body()
     page.overlay.append(dialog)
     dialog.open = True
+    try:
+        page.update()
+    except Exception:
+        pass
+
+
+def show_add_leaksee_account_dialog(
+    page: ft.Page,
+    on_change: Optional[Callable[[], None]] = None,
+) -> None:
+    """Open modal to create and switch to another Leaksee account."""
+    if not page:
+        return
+
+    prof = ProfileService()
+    is_dark = theme_manager.is_dark()
+    card_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+    border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+    text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+    sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
+    primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+    name_field = ft.TextField(label="Account / Profile Name", hint_text="e.g. Business or Personal", border_color=border_col, dense=True)
+    email_field = ft.TextField(label="Email (Optional)", hint_text="you@example.com", border_color=border_col, dense=True)
+    prof_dd = ft.Dropdown(
+        label="Profile Type",
+        value=PROFESSIONS[0] if PROFESSIONS else "Other",
+        options=[ft.dropdown.Option(p) for p in PROFESSIONS],
+        border_color=border_col,
+        dense=True,
+        width=340,
+    )
+    cur_dd = ft.Dropdown(
+        label="Currency",
+        value=DEFAULT_CURRENCY,
+        options=[ft.dropdown.Option(key=c, text=f"{c} ({sym})") for c, sym in CURRENCY_SYMBOLS.items()],
+        border_color=border_col,
+        dense=True,
+        width=340,
+    )
+    err_lbl = ft.Text("", size=12, color=COLOR_ERROR, visible=False)
+
+    def _close(e=None):
+        dlg.open = False
+        try:
+            page.update()
+        except Exception:
+            pass
+
+    def _create_account(e=None):
+        try:
+            prof.add_account(
+                name=name_field.value or "",
+                profession=prof_dd.value or "Other",
+                profession_custom="Personal",
+                currency=cur_dd.value or DEFAULT_CURRENCY,
+                email=email_field.value or "",
+            )
+            dlg.open = False
+            try:
+                page.update()
+            except Exception:
+                pass
+            notify_account_changed(page)
+            if on_change:
+                on_change()
+        except Exception as ex:
+            err_lbl.value = str(ex)
+            err_lbl.visible = True
+            try:
+                page.update()
+            except Exception:
+                pass
+
+    dlg = ft.AlertDialog(
+        modal=True,
+        bgcolor=card_bg,
+        title=ft.Row(
+            spacing=8,
+            controls=[
+                ft.Icon(ft.Icons.PERSON_ADD, color=primary_col, size=22),
+                ft.Text("Add Another Leaksee Account", size=16, weight=ft.FontWeight.W_800, color=text_col),
+            ],
+        ),
+        content=ft.Container(
+            width=340,
+            content=ft.Column(
+                spacing=10,
+                tight=True,
+                controls=[
+                    ft.Text("Each account keeps its own balance, transactions, categories, and subscriptions.", size=11, color=sub_col),
+                    name_field,
+                    email_field,
+                    prof_dd,
+                    cur_dd,
+                    err_lbl,
+                ],
+            ),
+        ),
+        actions=[
+            ft.TextButton("Cancel", on_click=_close),
+            ft.ElevatedButton("Create & Switch", bgcolor=COLOR_EMERALD_ACCENT, color="#FFFFFF", on_click=_create_account),
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+    )
+    page.overlay.append(dlg)
+    dlg.open = True
     try:
         page.update()
     except Exception:

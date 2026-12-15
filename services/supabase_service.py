@@ -70,13 +70,19 @@ class SupabaseService:
     # ------------------------------------------------------------------
 
     def get_config(self, local_user_id: int) -> Tuple[str, str]:
-        """Return (supabase_url, anon_key) from UserPreference or environment."""
-        url = (
-            self._profile_service.get_preference(local_user_id, "supabase_url") or SUPABASE_URL or ""
-        ).strip().rstrip("/")
-        key = (
-            self._profile_service.get_preference(local_user_id, "supabase_anon_key") or SUPABASE_ANON_KEY or ""
-        ).strip()
+        """Return (supabase_url, anon_key) from UserPreference or app config/environment."""
+        url = (self._profile_service.get_preference(local_user_id, "supabase_url") or "").strip().rstrip("/")
+        key = (self._profile_service.get_preference(local_user_id, "supabase_anon_key") or "").strip()
+        if (not url or not key) and hasattr(self._profile_service, "list_users"):
+            for u in self._profile_service.list_users():
+                if not url:
+                    url = (self._profile_service.get_preference(u.id, "supabase_url") or "").strip().rstrip("/")
+                if not key:
+                    key = (self._profile_service.get_preference(u.id, "supabase_anon_key") or "").strip()
+                if url and key:
+                    break
+        url = (url or SUPABASE_URL or "").strip().rstrip("/")
+        key = (key or SUPABASE_ANON_KEY or "").strip()
         return url, key
 
     def set_config(self, local_user_id: int, supabase_url: str, anon_key: str) -> None:
@@ -95,7 +101,7 @@ class SupabaseService:
         url, key = self.get_config(local_user_id)
         if not url or not key:
             raise SupabaseConfigError(
-                "Supabase is not configured. Enter your Supabase Project URL and Anon Key in Cloud Settings."
+                "Cloud server credentials are not bundled in this build yet. Add your Supabase URL & Anon Key to config/settings.py and rebuild."
             )
         return url, key
 
@@ -122,7 +128,49 @@ class SupabaseService:
         self._profile_service.set_preference(local_user_id, "cloud_session_json", json.dumps(session_data))
         if session_data["email"]:
             self._profile_service.set_preference(local_user_id, "cloud_user_email", session_data["email"])
+        if session_data["user_id"]:
+            self._profile_service.set_preference(local_user_id, "cloud_user_id", session_data["user_id"])
         return session_data
+
+    def _activate_representative_account(
+        self,
+        origin_user_id: int,
+        payload: Dict[str, Any],
+        full_name: str = "",
+    ) -> Tuple[int, Dict[str, Any], bool]:
+        """Shift active Leaksee profile to the account matching this login and persist session on it."""
+        user_obj = payload.get("user") or {}
+        meta = user_obj.get("user_metadata") or {}
+        email = (user_obj.get("email") or payload.get("email") or "").strip().lower()
+        cloud_uid = (user_obj.get("id") or payload.get("user_id") or "").strip()
+        resolved_name = (
+            full_name
+            or meta.get("full_name")
+            or meta.get("name")
+            or ""
+        ).strip()
+
+        target_user, created_new = self._profile_service.find_or_create_cloud_account(
+            email=email,
+            cloud_user_id=cloud_uid,
+            full_name=resolved_name,
+        )
+        # Preserve configured backend keys if origin user had them in preferences
+        if target_user.id != origin_user_id:
+            orig_url = self._profile_service.get_preference(origin_user_id, "supabase_url") or ""
+            orig_key = self._profile_service.get_preference(origin_user_id, "supabase_anon_key") or ""
+            if orig_url:
+                self._profile_service.set_preference(target_user.id, "supabase_url", orig_url)
+            if orig_key:
+                self._profile_service.set_preference(target_user.id, "supabase_anon_key", orig_key)
+
+        sess = self._save_session(target_user.id, payload)
+        if created_new:
+            try:
+                self.restore_from_cloud(target_user.id)
+            except Exception as ex:
+                logger.debug("Auto-restore skipped for newly created account %d: %s", target_user.id, ex)
+        return target_user.id, sess, created_new
 
     def get_session_info(self, local_user_id: int) -> Dict[str, Any]:
         sess = self._load_session(local_user_id)
@@ -162,12 +210,16 @@ class SupabaseService:
 
         data = self._parse_json_response(resp, error_cls=SupabaseAuthError)
         if data.get("access_token"):
-            sess = self._save_session(local_user_id, data)
+            target_uid, sess, created_new = self._activate_representative_account(
+                local_user_id, data, full_name=full_name
+            )
             return {
                 "signed_in": True,
                 "confirmation_required": False,
                 "email": sess["email"],
                 "cloud_user_id": sess["user_id"],
+                "local_user_id": target_uid,
+                "created_account": created_new,
             }
 
         # Email confirmation may be enabled in Supabase project
@@ -200,11 +252,13 @@ class SupabaseService:
         data = self._parse_json_response(resp, error_cls=SupabaseAuthError)
         if not data.get("access_token"):
             raise SupabaseAuthError("Sign in failed: missing access token.")
-        sess = self._save_session(local_user_id, data)
+        target_uid, sess, created_new = self._activate_representative_account(local_user_id, data)
         return {
             "signed_in": True,
             "email": sess["email"],
             "cloud_user_id": sess["user_id"],
+            "local_user_id": target_uid,
+            "created_account": created_new,
         }
 
     def logout(self, local_user_id: int) -> None:
@@ -274,11 +328,13 @@ class SupabaseService:
         if not data.get("access_token"):
             raise SupabaseAuthError("Google sign-in failed: missing access token.")
         self._profile_service.set_preference(local_user_id, "oauth_pkce_verifier", "")
-        sess = self._save_session(local_user_id, data)
+        target_uid, sess, created_new = self._activate_representative_account(local_user_id, data)
         return {
             "signed_in": True,
             "email": sess["email"],
             "cloud_user_id": sess["user_id"],
+            "local_user_id": target_uid,
+            "created_account": created_new,
         }
 
     def handle_oauth_callback_url(self, local_user_id: int, callback_url_or_route: str) -> Dict[str, Any]:
@@ -325,11 +381,13 @@ class SupabaseService:
                 "expires_in": int(expires_in_raw) if str(expires_in_raw).isdigit() else 3600,
                 "user": user_obj,
             }
-            sess = self._save_session(local_user_id, payload)
+            target_uid, sess, created_new = self._activate_representative_account(local_user_id, payload)
             return {
                 "signed_in": True,
                 "email": sess["email"],
                 "cloud_user_id": sess["user_id"],
+                "local_user_id": target_uid,
+                "created_account": created_new,
             }
 
         # Fallback: user pasted raw code directly without URL wrapper

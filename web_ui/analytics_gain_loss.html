@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Gain &amp; Loss Analytics - LEAKSEE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#0041dc",
+            "primary-container": "#2a5bff",
+            "secondary": "#712ae2",
+            "secondary-container": "#8a4cfc",
+            "secondary-fixed": "#eaddff",
+            "tertiary": "#a41f00",
+            "tertiary-container": "#ca3513",
+            "background": "#faf8ff",
+            "surface": "#faf8ff",
+            "surface-bright": "#faf8ff",
+            "surface-dim": "#d4d9ef",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "surface-container": "#eaedff",
+            "surface-container-high": "#e2e7fd",
+            "surface-container-highest": "#dde2f7",
+            "on-surface": "#151b2b",
+            "on-surface-variant": "#434656",
+            "outline": "#747688",
+            "outline-variant": "#c4c5d9",
+            "on-primary": "#ffffff"
+          }
+        }
+      }
+    }
+</script>
+<style>
+  body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block;
+    vertical-align: middle;
+    line-height: 1;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+<script>
+  if (localStorage.getItem('leaksee_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex justify-center antialiased dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200">
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-5 z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-emerald-600 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2 left-1/2 -translate-x-1/2">
+  <span class="material-symbols-outlined text-[18px]">check_circle</span>
+  <span id="toast-msg">Audit report generated</span>
+</div>
+
+<!-- Mobile Frame Container -->
+<div class="w-full max-w-md min-h-screen flex flex-col bg-background dark:bg-slate-900 pb-32 relative shadow-2xl">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-surface/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-3.5 flex items-center justify-between border-b border-surface-container-highest/60 dark:border-slate-800">
+    <div class="flex items-center gap-3">
+      <a href="dashboard.html" aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-container dark:hover:bg-slate-800 transition-colors text-on-surface dark:text-slate-200">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+      <h1 class="text-[18px] font-bold tracking-tight text-on-surface dark:text-white">Insights &amp; Analytics</h1>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button aria-label="Toggle Theme" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container dark:hover:bg-slate-800 text-on-surface-variant dark:text-slate-200 transition-colors" id="theme-btn">
+        <span class="material-symbols-outlined text-[20px]" id="theme-icon">dark_mode</span>
+      </button>
+      <a href="notifications.html" aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface-container dark:hover:bg-slate-800 text-on-surface-variant dark:text-slate-200 transition-colors relative">
+        <span class="material-symbols-outlined text-[20px]">notifications</span>
+        <span class="absolute top-2 right-2 w-2 h-2 bg-tertiary rounded-full ring-2 ring-surface dark:ring-slate-900"></span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Segmented Control Tabs -->
+  <div class="rounded-full bg-[#EAEDFE] dark:bg-slate-800 p-1 mx-4 my-3 flex items-center shadow-inner border border-indigo-100/60 dark:border-slate-700">
+    <a href="analytics_calculator.html" class="text-slate-600 dark:text-slate-300 font-medium text-sm py-2 px-3 flex-1 text-center rounded-full hover:text-slate-900 dark:hover:text-white transition-colors">
+      Expense calculator
+    </a>
+    <a href="analytics_gain_loss.html" class="bg-[#6B46C1] text-white font-semibold text-sm py-2 px-3 flex-1 text-center rounded-full shadow-md">
+      Gain &amp; Loss
+    </a>
+  </div>
+
+  <main class="px-4 flex flex-col gap-4 flex-1">
+    <!-- Date Window Section -->
+    <section class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span class="text-[11px] font-bold tracking-wider uppercase text-on-surface-variant dark:text-slate-400">Date Window</span>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-surface-container dark:bg-slate-700 text-primary dark:text-indigo-300" id="badge-window">31 Days Selected</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <div class="bg-surface-container-low rounded-xl p-2.5 border border-surface-container dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+          <span class="text-[11px] text-on-surface-variant dark:text-slate-400 font-medium block">Start Date</span>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-sm font-semibold text-on-surface dark:text-white" id="date-start">01 Aug 2026</span>
+            <span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span>
+          </div>
+        </div>
+        <div class="bg-surface-container-low rounded-xl p-2.5 border border-surface-container dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+          <span class="text-[11px] text-on-surface-variant dark:text-slate-400 font-medium block">End Date</span>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-sm font-semibold text-on-surface dark:text-white" id="date-end">31 Aug 2026</span>
+            <span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2" id="period-presets">
+        <button onclick="setPeriodPreset('THIS_MONTH')" id="btn-this-month" class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-primary text-on-primary shadow-sm text-center transition-colors">This Month</button>
+        <button onclick="setPeriodPreset('LAST_MONTH')" id="btn-last-month" class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-surface-container dark:bg-slate-700 text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-high text-center transition-colors">Last Month</button>
+        <button onclick="setPeriodPreset('LAST_90')" id="btn-last-90" class="flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-surface-container dark:bg-slate-700 text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-high text-center transition-colors">Last 90 Days</button>
+      </div>
+    </section>
+
+    <!-- Calculation Summary Section -->
+    <section class="bg-gradient-to-br from-white via-surface-bright to-surface-container-low rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm relative overflow-hidden dark:bg-slate-800 dark:border-slate-700">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant dark:text-slate-400">Calculation Summary</span>
+        <div class="flex items-center gap-1 text-primary dark:text-indigo-400 text-xs font-semibold">
+          <span class="material-symbols-outlined text-[16px]">verified</span> Audited Ledger
+        </div>
+      </div>
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold text-on-surface dark:text-white">Net Calculated Gain</h2>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800" id="surplus-pill">
+          <span class="material-symbols-outlined text-[14px]">trending_up</span>+35.1% Surplus
+        </span>
+      </div>
+      <div class="mb-3">
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-extrabold tracking-tight text-on-surface dark:text-white" id="val-net-gain">+₹17,550</span>
+          <span class="text-xs font-semibold text-on-surface-variant dark:text-slate-400 uppercase tracking-wider">INR</span>
+        </div>
+        <p class="text-xs text-on-surface-variant dark:text-slate-400 mt-0.5" id="val-desc">
+          Saved <strong class="text-on-surface dark:text-white font-semibold">35.1%</strong> of total earnings during selected period.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-surface-container-low rounded-xl p-3 border border-surface-container dark:bg-slate-700/50 dark:border-slate-700">
+          <div class="flex items-center gap-1.5 text-primary dark:text-indigo-400 text-xs font-semibold mb-1">
+            <span class="material-symbols-outlined text-[16px]">arrow_downward</span>Total Income
+          </div>
+          <span class="text-base font-bold text-primary dark:text-white block" id="val-income">₹50,000</span>
+          <span class="text-[11px] text-on-surface-variant dark:text-slate-400">100% Inflow</span>
+        </div>
+        <div class="bg-red-50/60 dark:bg-rose-950/30 rounded-xl p-3 border border-red-100 dark:border-rose-900">
+          <div class="flex items-center gap-1.5 text-tertiary-container text-xs font-semibold mb-1">
+            <span class="material-symbols-outlined text-[16px]">arrow_upward</span>Total Expenses
+          </div>
+          <span class="text-base font-bold text-tertiary-container block" id="val-outflow">₹32,450</span>
+          <span class="text-[11px] text-on-surface-variant dark:text-slate-400" id="val-outflow-pct">64.9% Outflow</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs font-medium mb-1.5">
+          <span class="text-on-surface dark:text-white font-semibold">Inflow Retained</span>
+          <span class="text-on-surface-variant dark:text-slate-400" id="val-ratio">₹17,550 of ₹50,000</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-surface-container dark:bg-slate-700 overflow-hidden flex">
+          <div class="bg-primary h-full transition-all duration-500" id="bar-surplus" style="width: 35.1%"></div>
+          <div class="bg-tertiary-container h-full transition-all duration-500" id="bar-outflow" style="width: 64.9%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-on-surface-variant dark:text-slate-400 mt-2">
+          <span><span class="inline-block w-2 h-2 rounded-full bg-primary mr-1"></span>Surplus (<span id="pct-surplus">35.1%</span>)</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-tertiary-container mr-1"></span>Expended (<span id="pct-outflow">64.9%</span>)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEAKSEE AI PREDICT Section -->
+    <section class="bg-secondary-fixed/30 dark:bg-slate-800 border border-secondary/20 dark:border-slate-700 rounded-2xl p-3.5 flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+        <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between mb-0.5">
+          <span class="text-[11px] font-bold text-secondary tracking-wider uppercase">LEAKSEE AI PREDICT</span>
+          <span class="text-[11px] text-on-surface-variant dark:text-slate-400">Just now</span>
+        </div>
+        <p class="text-xs text-on-surface dark:text-slate-200 leading-relaxed" id="ai-predict-text">
+          <strong class="font-semibold">Vishnu</strong>, your net gain increased by <strong class="text-primary dark:text-indigo-400 font-bold">₹4,200</strong> compared to last period due to lower gadget purchases.
+        </p>
+      </div>
+    </section>
+
+    <!-- Spending Breakdown with Distribution Bar -->
+    <section class="bg-surface-container-lowest rounded-2xl p-4 border border-surface-container-highest/60 shadow-sm dark:bg-slate-800 dark:border-slate-700">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-on-surface dark:text-white">Spending Breakdown</h3>
+        <a class="text-xs font-semibold text-primary dark:text-indigo-400 hover:underline flex items-center gap-0.5" href="expenses.html">
+          View All <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        </a>
+      </div>
+      <p class="text-xs text-on-surface-variant dark:text-slate-400 mb-3">5 Active Outflow Categories</p>
+
+      <!-- Distribution Bar -->
+      <div class="w-full h-2 rounded-full flex gap-1 overflow-hidden mb-4 bg-slate-100 dark:bg-slate-700">
+        <div class="bg-primary flex-[37] rounded-full" title="Rent 37%"></div>
+        <div class="bg-[#ca3513] flex-[26] rounded-full" title="Food 26%"></div>
+        <div class="bg-secondary flex-[14] rounded-full" title="Software 14%"></div>
+        <div class="bg-sky-500 flex-[11] rounded-full" title="Transport 11%"></div>
+        <div class="bg-amber-500 flex-[12] rounded-full" title="Entertainment 12%"></div>
+      </div>
+
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">home</span>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-on-surface dark:text-white block">Rent &amp; Housing</span>
+              <span class="text-[11px] text-on-surface-variant dark:text-slate-400">37% of expenses • Fixed</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-sm font-bold text-on-surface dark:text-white block">₹12,000</span>
+            <div class="w-16 h-1 rounded-full bg-surface-container dark:bg-slate-700 mt-1 overflow-hidden">
+              <div class="h-full bg-primary rounded-full" style="width: 37%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-red-100 text-tertiary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-on-surface dark:text-white block">Food &amp; Groceries</span>
+              <span class="text-[11px] text-on-surface-variant dark:text-slate-400">26% of expenses • Daily</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-sm font-bold text-on-surface dark:text-white block">₹8,450</span>
+            <div class="w-16 h-1 rounded-full bg-surface-container dark:bg-slate-700 mt-1 overflow-hidden">
+              <div class="h-full bg-[#ca3513] rounded-full" style="width: 26%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">cloud</span>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-on-surface dark:text-white block">Software &amp; Cloud</span>
+              <span class="text-[11px] text-on-surface-variant dark:text-slate-400">14% of expenses • Subscriptions</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-sm font-bold text-on-surface dark:text-white block">₹4,500</span>
+            <div class="w-16 h-1 rounded-full bg-surface-container dark:bg-slate-700 mt-1 overflow-hidden">
+              <div class="h-full bg-secondary rounded-full" style="width: 14%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Buttons -->
+    <div class="grid grid-cols-2 gap-3 pt-1">
+      <button onclick="handleExportPDF()" class="py-3 px-4 rounded-xl border border-surface-container-highest dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-800 font-semibold text-sm text-on-surface dark:text-white flex items-center justify-center gap-2 hover:bg-surface-container dark:hover:bg-slate-700 transition-colors shadow-sm active:scale-98">
+        <span class="material-symbols-outlined text-[18px]">download</span> Export Audit PDF
+      </button>
+      <button onclick="openSimulationModal()" class="py-3 px-4 rounded-xl bg-primary text-on-primary font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-primary/25 hover:bg-primary-container transition-colors active:scale-98">
+        <span class="material-symbols-outlined text-[18px]">auto_graph</span> Simulate Scenario
+      </button>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto z-50 flex justify-around items-center px-6 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 rounded-t-[28px] shadow-[0_-4px_20px_rgba(13,19,34,0.06)]">
+    <a href="dashboard.html" aria-label="Home" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors py-1">
+      <span class="material-symbols-outlined text-[24px]">home</span>
+    </a>
+    <a href="expenses.html" aria-label="Expenses" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors py-1">
+      <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+    </a>
+    <div class="-mt-6">
+      <a href="assistant.html" aria-label="AI Assistant" class="w-12 h-12 rounded-full bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-transform">
+        <span class="material-symbols-outlined text-[24px]">auto_awesome</span>
+      </a>
+    </div>
+    <a href="analytics_gain_loss.html" aria-label="Analytics" class="flex flex-col items-center justify-center text-primary dark:text-indigo-400 transition-colors py-1">
+      <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">bar_chart</span>
+      <span class="w-1.5 h-1.5 bg-primary dark:bg-indigo-400 rounded-full mt-1"></span>
+    </a>
+    <a href="settings.html" aria-label="Settings" class="flex flex-col items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors py-1">
+      <span class="material-symbols-outlined text-[24px]">settings</span>
+    </a>
+  </nav>
+
+</div>
+
+<!-- Scenario Simulator Modal -->
+<div id="sim-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[22px]">auto_graph</span>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">Simulate Scenario</h3>
+      </div>
+      <button onclick="closeSimulationModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Expected Inflow (₹)</label>
+        <input id="sim-inflow" type="number" value="60000" class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Target Savings Rate: <span id="rate-label" class="text-primary font-bold">35%</span></label>
+        <input id="sim-rate" type="range" min="10" max="70" value="35" oninput="updateRateLabel(this.value)" class="w-full accent-primary"/>
+      </div>
+      <div class="bg-slate-50 dark:bg-slate-700/60 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700">
+        <span class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Projected Monthly Savings:</span>
+        <span id="proj-savings" class="text-xl font-bold text-emerald-600 dark:text-emerald-400">₹21,000 / mo</span>
+      </div>
+      <button onclick="applySimulation()" class="w-full py-2.5 rounded-xl bg-primary text-white font-semibold text-sm shadow-md hover:bg-primary-container transition-colors">Apply to Forecast</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme Logic
+const themeBtn = document.getElementById('theme-btn');
+const themeIcon = document.getElementById('theme-icon');
+function syncTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+}
+syncTheme();
+themeBtn.addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  const isDark = document.documentElement.classList.contains('dark');
+  localStorage.setItem('leaksee_theme', isDark ? 'dark' : 'light');
+  syncTheme();
+});
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  toastMsg.textContent = msg;
+  toast.classList.remove('-translate-y-16', 'opacity-0');
+  toast.classList.add('translate-y-0', 'opacity-100');
+  setTimeout(() => {
+    toast.classList.remove('translate-y-0', 'opacity-100');
+    toast.classList.add('-translate-y-16', 'opacity-0');
+  }, 2400);
+}
+
+// Period Presets
+function setPeriodPreset(type) {
+  const btnThis = document.getElementById('btn-this-month');
+  const btnLast = document.getElementById('btn-last-month');
+  const btn90 = document.getElementById('btn-last-90');
+
+  [btnThis, btnLast, btn90].forEach(b => {
+    b.className = 'flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-surface-container dark:bg-slate-700 text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-high text-center transition-colors';
+  });
+
+  const activeClass = 'flex-1 py-1.5 px-3 rounded-full text-xs font-semibold bg-primary text-on-primary shadow-sm text-center transition-colors';
+
+  if (type === 'THIS_MONTH') {
+    btnThis.className = activeClass;
+    document.getElementById('badge-window').textContent = '31 Days Selected';
+    document.getElementById('date-start').textContent = '01 Aug 2026';
+    document.getElementById('date-end').textContent = '31 Aug 2026';
+    document.getElementById('val-net-gain').textContent = '+₹17,550';
+    document.getElementById('surplus-pill').innerHTML = '<span class="material-symbols-outlined text-[14px]">trending_up</span>+35.1% Surplus';
+    document.getElementById('val-income').textContent = '₹50,000';
+    document.getElementById('val-outflow').textContent = '₹32,450';
+    document.getElementById('val-outflow-pct').textContent = '64.9% Outflow';
+    document.getElementById('val-ratio').textContent = '₹17,550 of ₹50,000';
+    document.getElementById('bar-surplus').style.width = '35.1%';
+    document.getElementById('bar-outflow').style.width = '64.9%';
+    document.getElementById('pct-surplus').textContent = '35.1%';
+    document.getElementById('pct-outflow').textContent = '64.9%';
+  } else if (type === 'LAST_MONTH') {
+    btnLast.className = activeClass;
+    document.getElementById('badge-window').textContent = '31 Days Selected';
+    document.getElementById('date-start').textContent = '01 Jul 2026';
+    document.getElementById('date-end').textContent = '31 Jul 2026';
+    document.getElementById('val-net-gain').textContent = '+₹13,350';
+    document.getElementById('surplus-pill').innerHTML = '<span class="material-symbols-outlined text-[14px]">trending_up</span>+26.7% Surplus';
+    document.getElementById('val-income').textContent = '₹50,000';
+    document.getElementById('val-outflow').textContent = '₹36,650';
+    document.getElementById('val-outflow-pct').textContent = '73.3% Outflow';
+    document.getElementById('val-ratio').textContent = '₹13,350 of ₹50,000';
+    document.getElementById('bar-surplus').style.width = '26.7%';
+    document.getElementById('bar-outflow').style.width = '73.3%';
+    document.getElementById('pct-surplus').textContent = '26.7%';
+    document.getElementById('pct-outflow').textContent = '73.3%';
+  } else {
+    btn90.className = activeClass;
+    document.getElementById('badge-window').textContent = '90 Days Selected';
+    document.getElementById('date-start').textContent = '01 Jun 2026';
+    document.getElementById('date-end').textContent = '31 Aug 2026';
+    document.getElementById('val-net-gain').textContent = '+₹48,200';
+    document.getElementById('surplus-pill').innerHTML = '<span class="material-symbols-outlined text-[14px]">trending_up</span>+32.1% Surplus';
+    document.getElementById('val-income').textContent = '₹150,000';
+    document.getElementById('val-outflow').textContent = '₹101,800';
+    document.getElementById('val-outflow-pct').textContent = '67.9% Outflow';
+    document.getElementById('val-ratio').textContent = '₹48,200 of ₹150,000';
+    document.getElementById('bar-surplus').style.width = '32.1%';
+    document.getElementById('bar-outflow').style.width = '67.9%';
+    document.getElementById('pct-surplus').textContent = '32.1%';
+    document.getElementById('pct-outflow').textContent = '67.9%';
+  }
+}
+
+function handleExportPDF() {
+  showToast('Audited Ledger PDF exported successfully.');
+}
+
+function openSimulationModal() {
+  document.getElementById('sim-modal').classList.remove('hidden');
+  document.getElementById('sim-modal').classList.add('flex');
+}
+function closeSimulationModal() {
+  document.getElementById('sim-modal').classList.add('hidden');
+  document.getElementById('sim-modal').classList.remove('flex');
+}
+function updateRateLabel(v) {
+  document.getElementById('rate-label').textContent = `${v}%`;
+  const inflow = parseInt(document.getElementById('sim-inflow').value, 10) || 50000;
+  const proj = Math.round(inflow * (v / 100));
+  document.getElementById('proj-savings').textContent = `₹${proj.toLocaleString('en-IN')} / mo`;
+}
+function applySimulation() {
+  closeSimulationModal();
+  showToast('Simulated parameters applied to forecasting engine.');
+}
+</script>
+</body>
+</html>
