@@ -155,7 +155,7 @@ class AssistantView:
                     pass
 
     def _on_toggle_theme(self, e) -> None:
-        theme_manager.toggle(self._page)
+        theme_manager.toggle(self._page, origin="top_right")
 
     def _on_theme_changed(self) -> None:
         self._theme_icon.icon = ft.Icons.LIGHT_MODE if theme_manager.is_dark() else ft.Icons.DARK_MODE

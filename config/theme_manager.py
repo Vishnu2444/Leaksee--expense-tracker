@@ -68,9 +68,17 @@ class ThemeManager:
         self._mode: str = ThemeMode.DARK  # Default to Stitch Dark mode
         self._listeners: List[Callable] = []
         self._page: Optional[ft.Page] = None
+        self._transition_runner: Optional[Callable[[bool, str, Callable[[], None]], None]] = None
 
     def set_page(self, page: ft.Page) -> None:
         self._page = page
+
+    def set_transition_runner(
+        self,
+        runner: Optional[Callable[[bool, str, Callable[[], None]], None]],
+    ) -> None:
+        """Register an animated radial transition runner for interactive toggles."""
+        self._transition_runner = runner
 
     def register_listener(self, listener: Callable) -> None:
         """Register callback to be invoked when theme changes."""
@@ -96,11 +104,11 @@ class ThemeManager:
             return self._page.platform_brightness == ft.Brightness.DARK
         return False
 
-    def toggle(self, page: Optional[ft.Page] = None) -> None:
+    def toggle(self, page: Optional[ft.Page] = None, origin: str = "top_right") -> None:
         """Toggle between LIGHT and DARK mode."""
         p = page or self._page
         new_mode = "LIGHT" if self.is_dark() else "DARK"
-        self.set_theme(new_mode, p)
+        self.set_theme(new_mode, p, origin=origin)
 
     def load_saved_preference(self, page: Optional[ft.Page] = None) -> None:
         """Load stored theme preference from database."""
@@ -124,60 +132,87 @@ class ThemeManager:
         if p:
             self.set_theme(self._mode, p)
 
-    def set_theme(self, mode: str, page: Optional[ft.Page] = None) -> None:
+    def set_theme(
+        self,
+        mode: str,
+        page: Optional[ft.Page] = None,
+        origin: Optional[str] = None,
+    ) -> None:
         """Set theme mode: LIGHT, DARK, or SYSTEM."""
-        self._mode = mode.upper()
+        target_mode = mode.upper()
         p = page or self._page
 
-        is_dark_now = self.is_dark()
+        def _compute_is_dark(m: str) -> bool:
+            if m == "DARK":
+                return True
+            if m == "SYSTEM" and p:
+                return p.platform_brightness == ft.Brightness.DARK
+            return False
 
-        if p:
-            if self._mode == "DARK":
-                p.theme_mode = ft.ThemeMode.DARK
-                p.bgcolor = COLOR_BACKGROUND_DARK
-            elif self._mode == "LIGHT":
-                p.theme_mode = ft.ThemeMode.LIGHT
-                p.bgcolor = COLOR_BACKGROUND
-            else:
-                p.theme_mode = ft.ThemeMode.SYSTEM
-                p.bgcolor = COLOR_BACKGROUND_DARK if is_dark_now else COLOR_BACKGROUND
+        target_is_dark = _compute_is_dark(target_mode)
+        changed = target_mode != self._mode
 
-        # Persist theme preference in UserPreferences if available
-        try:
-            from database.database import get_session
-            from database.repositories.user_repository import UserRepository
-            with get_session() as session:
-                user = UserRepository(session).get_first_user()
-                if user:
-                    from database.models import UserPreference
-                    pref = session.query(UserPreference).filter(
-                        UserPreference.user_id == user.id,
-                        UserPreference.key == "theme_mode",
-                    ).first()
-                    if pref:
-                        pref.value = self._mode
-                    else:
-                        pref = UserPreference(user_id=user.id, key="theme_mode", value=self._mode)
-                        session.add(pref)
-                    session.commit()
-        except Exception as ex:
-            logger.debug("Could not persist theme preference: %s", ex)
+        def _apply_theme_now() -> None:
+            self._mode = target_mode
+            is_dark_now = self.is_dark()
 
-        # Notify all active views
-        for listener in list(self._listeners):
+            if p:
+                if self._mode == "DARK":
+                    p.theme_mode = ft.ThemeMode.DARK
+                    p.bgcolor = COLOR_BACKGROUND_DARK
+                elif self._mode == "LIGHT":
+                    p.theme_mode = ft.ThemeMode.LIGHT
+                    p.bgcolor = COLOR_BACKGROUND
+                else:
+                    p.theme_mode = ft.ThemeMode.SYSTEM
+                    p.bgcolor = COLOR_BACKGROUND_DARK if is_dark_now else COLOR_BACKGROUND
+
+            # Persist theme preference in UserPreferences if available
             try:
-                try:
-                    listener(is_dark_now)
-                except TypeError:
-                    listener()
+                from database.database import get_session
+                from database.repositories.user_repository import UserRepository
+                with get_session() as session:
+                    user = UserRepository(session).get_first_user()
+                    if user:
+                        from database.models import UserPreference
+                        pref = session.query(UserPreference).filter(
+                            UserPreference.user_id == user.id,
+                            UserPreference.key == "theme_mode",
+                        ).first()
+                        if pref:
+                            pref.value = self._mode
+                        else:
+                            pref = UserPreference(user_id=user.id, key="theme_mode", value=self._mode)
+                            session.add(pref)
+                        session.commit()
             except Exception as ex:
-                logger.debug("Listener theme update error: %s", ex)
+                logger.debug("Could not persist theme preference: %s", ex)
 
-        if p:
-            try:
-                p.update()
-            except Exception:
-                pass
+            # Notify all active views
+            for listener in list(self._listeners):
+                try:
+                    try:
+                        listener(is_dark_now)
+                    except TypeError:
+                        listener()
+                except Exception as ex:
+                    logger.debug("Listener theme update error: %s", ex)
+
+            if p:
+                try:
+                    p.update()
+                except Exception:
+                    pass
+
+        if (
+            origin is not None
+            and changed
+            and self._transition_runner is not None
+            and isinstance(p, ft.Page)
+        ):
+            self._transition_runner(target_is_dark, origin, _apply_theme_now)
+        else:
+            _apply_theme_now()
 
     def get_colors(self) -> dict:
         """Return active theme palette dictionary."""

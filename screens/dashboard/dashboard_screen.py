@@ -92,7 +92,7 @@ class DashboardView:
             icon_color=COLOR_ON_SURFACE_VARIANT,
             icon_size=20,
             tooltip="Toggle Dark Mode",
-            on_click=lambda e: theme_manager.toggle(self._page),
+            on_click=lambda e: theme_manager.toggle(self._page, origin="top_right"),
         )
         theme_manager.register_listener(self._on_theme_changed)
 

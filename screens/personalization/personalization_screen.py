@@ -180,10 +180,10 @@ class PersonalizationView:
                     pass
 
     def _on_toggle_theme(self, e) -> None:
-        theme_manager.toggle(self._page)
+        theme_manager.toggle(self._page, origin="top_right")
 
     def _set_theme(self, mode: ThemeMode) -> None:
-        theme_manager.set_theme(mode, self._page)
+        theme_manager.set_theme(mode, self._page, origin="center")
         self._update_theme_buttons()
         try:
             self._theme_buttons_row.update()
@@ -858,15 +858,43 @@ class PersonalizationView:
             except Exception:
                 pass
 
+    def _open_cloud_account_dialog(self, e=None) -> None:
+        from screens.auth.auth_dialog import show_cloud_account_dialog
+        if self._page:
+            show_cloud_account_dialog(self._page, on_change=self.refresh)
+
+    def _open_ota_update_dialog(self, e=None) -> None:
+        from services.update_service import show_ota_update_dialog
+        if self._page:
+            show_ota_update_dialog(self._page)
+
     def _on_cloud_sync_click(self, e=None) -> None:
-        """Performs a real backup snapshot and updates sync timestamp."""
+        """Perform Supabase Cloud sync when signed in, plus local backup snapshot."""
         try:
-            now_str = datetime.now().strftime("today, %I:%M %p")
             user_id = self._user.id if self._user else 1
+            from services.supabase_service import SupabaseService
+
+            supa = SupabaseService()
+            sess = supa.get_session_info(user_id)
+            if sess.get("signed_in"):
+                res = supa.backup_to_cloud(user_id)
+                self._cloud_sync_time_text.value = f"Last synced {res['synced_at']} ({sess['email']})"
+                if self._page:
+                    try:
+                        self._cloud_sync_time_text.update()
+                    except Exception:
+                        pass
+                self._show_snackbar(
+                    f"Cloud synced {res['transactions_backed_up']} entries to Supabase!",
+                    COLOR_EMERALD_ACCENT,
+                )
+                return
+
+            now_str = datetime.now().strftime("today, %I:%M %p")
             self._profile_service.set_preference(user_id, "last_cloud_sync_timestamp", now_str)
             self._cloud_sync_time_text.value = f"Last synced {now_str}"
 
-            # Create backup snapshot in data directory
+            # Create local backup snapshot in data directory
             os.makedirs("data", exist_ok=True)
             backup_path = os.path.abspath(os.path.join("data", "leaksee_cloud_sync_backup.db"))
             if DATABASE_PATH.exists():
@@ -877,7 +905,7 @@ class PersonalizationView:
                     self._cloud_sync_time_text.update()
                 except Exception:
                     pass
-            self._show_snackbar("Cloud backup complete! 100% ledger entries backed up.", COLOR_EMERALD_ACCENT)
+            self._show_snackbar("Local backup complete! Sign in to Supabase for cloud sync.", COLOR_EMERALD_ACCENT)
         except Exception as ex:
             logger.error("Failed to sync: %s", ex, exc_info=True)
             self._show_snackbar(f"Sync failed: {ex}", COLOR_ERROR)
@@ -1784,6 +1812,38 @@ class PersonalizationView:
                             ],
                         ),
                     ),
+                    # Cloud Account (Register / Login / Storage Optimizer) Row
+                    ft.Container(
+                        padding=ft.Padding.symmetric(vertical=8),
+                        ink=True,
+                        on_click=self._open_cloud_account_dialog,
+                        content=ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            controls=[
+                                ft.Row(
+                                    spacing=12,
+                                    controls=[
+                                        ft.Container(
+                                            width=38,
+                                            height=38,
+                                            border_radius=12,
+                                            bgcolor=f"{COLOR_EMERALD_ACCENT}18",
+                                            alignment=ft.Alignment.CENTER,
+                                            content=ft.Icon(ft.Icons.ACCOUNT_CIRCLE, color=COLOR_EMERALD_ACCENT, size=18),
+                                        ),
+                                        ft.Column(
+                                            spacing=2,
+                                            controls=[
+                                                ft.Text("Cloud Account & Storage", size=13, weight=ft.FontWeight.W_600, color=text_col),
+                                                ft.Text("Register/Login, Supabase backup & optimize storage", size=11, color=sub_col),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                                ft.Icon(ft.Icons.CHEVRON_RIGHT, color=sub_col, size=16),
+                            ],
+                        ),
+                    ),
                     # Cloud Backup Row
                     ft.Container(
                         padding=ft.Padding.symmetric(vertical=8),
@@ -1918,6 +1978,44 @@ class PersonalizationView:
             ),
         )
 
+        # 5.5 App Updates (OTA) Card
+        from config.settings import APP_VERSION
+        ota_card = ft.Container(
+            bgcolor=card_bg,
+            border=ft.Border.all(1, border_col),
+            border_radius=24,
+            padding=ft.Padding.all(18),
+            ink=True,
+            on_click=self._open_ota_update_dialog,
+            shadow=ft.BoxShadow(spread_radius=1, blur_radius=16, color="#00000033" if is_dark else "#0D132208", offset=ft.Offset(0, 4)),
+            content=ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[
+                    ft.Row(
+                        spacing=12,
+                        controls=[
+                            ft.Container(
+                                width=38,
+                                height=38,
+                                border_radius=12,
+                                bgcolor=f"{COLOR_PRIMARY}18",
+                                alignment=ft.Alignment.CENTER,
+                                content=ft.Icon(ft.Icons.SYSTEM_UPDATE, color=COLOR_PRIMARY, size=18),
+                            ),
+                            ft.Column(
+                                spacing=2,
+                                controls=[
+                                    ft.Text("App Updates (OTA)", size=14, weight=ft.FontWeight.W_700, color=text_col),
+                                    ft.Text(f"Installed v{APP_VERSION} • Check GitHub Releases", size=11, color=sub_col),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Icon(ft.Icons.CHEVRON_RIGHT, color=sub_col, size=18),
+                ],
+            ),
+        )
+
         # 6. Account Actions
         help_btn = ft.Container(
             bgcolor=card_bg,
@@ -1925,7 +2023,7 @@ class PersonalizationView:
             border_radius=16,
             padding=ft.Padding.symmetric(horizontal=16, vertical=14),
             ink=True,
-            on_click=lambda e: self._switch_to_tab(2) if self._switch_to_tab else None,
+            on_click=lambda e: self._switch_to_tab(5) if self._switch_to_tab else None,
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -1969,6 +2067,7 @@ class PersonalizationView:
                 pref_card,
                 security_card,
                 theme_card,
+                ota_card,
                 help_btn,
                 logout_btn,
                 ft.Container(height=80),

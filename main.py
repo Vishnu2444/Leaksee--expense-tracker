@@ -5,11 +5,12 @@ Engineered to match Google Stitch "Trackz AI Expense Tracker" design:
 - Dual Responsive Shell: Centers beautifully on Desktop/Web, expands seamlessly on Mobile
 - Centralized Dark Mode & Dynamic Theme Toggling
 - Responsive 5-Slot Dock Navigation Bar:
-    - Tab 0: Home (Dashboard with Balance, Sparkline, Overview, AI Insight, Recent Transactions)
+    - Tab 0: Home (Dashboard with Balance, Sparkline, Overview, Income/Spending Breakdown, Recent Transactions)
     - Tab 1: History (Searchable & Filterable transactions list with active chips)
-    - Tab 2: AI Log (AI Financial Concierge chat & actionable insights)
-    - Tab 3: Analytics (Net Gain/Loss, Category charts, Simulation sandbox)
-    - Tab 4: Settings (Profile edit, Currency picker, Cloud backup, Theme segmented buttons)
+    - Tab 2: Subscriptions (Center Dock — Recurring bills, EMIs, auto-logging)
+    - Tab 3: Analytics (Net Gain/Loss, Category charts, Ledger History)
+    - Tab 4: Settings (Profile edit, Currency picker, Cloud Account & Storage, OTA Updates, Theme)
+    - Tab 5: AI Financial Concierge (Opened via Top-Right Floating AI Bubble)
 
 Run with:
     python main.py         # Desktop / Mobile preview
@@ -18,10 +19,13 @@ Run with:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
+import threading
 import warnings
+from typing import Optional
 
 # Clean console warnings for Flet 1.0
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -51,12 +55,16 @@ from database.database import init_db
 from database.models import Transaction
 from screens.analytics.analytics_screen import AnalyticsView
 from screens.assistant.assistant_screen import AssistantView
+from screens.auth.auth_dialog import handle_oauth_route
 from screens.dashboard.dashboard_screen import DashboardView
 from screens.onboarding.welcome_screen import WelcomeView
 from screens.personalization.personalization_screen import PersonalizationView
+from screens.subscriptions.subscriptions_screen import SubscriptionsView
 from screens.transactions.add_edit_transaction_screen import AddEditTransactionView
 from screens.transactions.transactions_screen import TransactionsView
 from services.profile_service import ProfileService
+from services.subscription_service import SubscriptionService
+from services.update_service import UpdateService, show_ota_update_dialog
 
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
@@ -74,6 +82,16 @@ def main(page: ft.Page) -> None:
     page.title = "LEAKSEE — Intelligent Financial AI"
     page.padding = 0
     page.spacing = 0
+
+    def _on_route_change(e=None) -> None:
+        route = getattr(e, "route", None) or getattr(page, "route", "") or ""
+        if route and handle_oauth_route(page, route):
+            try:
+                page.route = "/"
+            except Exception:
+                pass
+
+    page.on_route_change = _on_route_change
 
     # Mobile viewport defaults (for desktop preview window)
     if hasattr(page, "window") and page.window:
@@ -200,9 +218,9 @@ def main(page: ft.Page) -> None:
     slot_0 = _build_dock_slot(0, ft.Icons.HOME, "Home")
     slot_1 = _build_dock_slot(1, ft.Icons.RECEIPT_LONG, "History")
 
-    # Slot 2: Center Elevated Floating AI Assist Action Button
+    # Slot 2: Center Elevated Subscriptions Tab Action Button
     dock_slot_controls.append((None, None))
-    slot_2_fab = ft.Container(
+    slot_2_sub = ft.Container(
         margin=ft.Margin(top=-22, left=0, right=0, bottom=0),
         width=52,
         height=52,
@@ -220,9 +238,9 @@ def main(page: ft.Page) -> None:
         ),
         alignment=ft.Alignment.CENTER,
         ink=True,
-        tooltip="Leaksee AI Concierge",
+        tooltip="Subscriptions & Recurring",
         on_click=lambda e: _switch_tab(2),
-        content=ft.Icon(ft.Icons.AUTO_AWESOME, color="#FFFFFF", size=24),
+        content=ft.Icon(ft.Icons.AUTORENEW, color="#FFFFFF", size=24),
     )
 
     # Slots 3 and 4
@@ -239,7 +257,7 @@ def main(page: ft.Page) -> None:
         content=ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_AROUND,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[slot_0, slot_1, slot_2_fab, slot_3, slot_4],
+            controls=[slot_0, slot_1, slot_2_sub, slot_3, slot_4],
         ),
     )
 
@@ -331,7 +349,120 @@ def main(page: ft.Page) -> None:
             stitch_dock,
         ],
     )
-    app_container.content = app_layout
+
+    # Top-Right Floating AI Concierge Bubble
+    floating_ai_bubble = ft.Container(
+        right=14,
+        top=92,
+        width=46,
+        height=46,
+        border_radius=23,
+        gradient=ft.LinearGradient(
+            begin=ft.Alignment.TOP_LEFT,
+            end=ft.Alignment.BOTTOM_RIGHT,
+            colors=["#1E58FF", "#712AE2"],
+        ),
+        shadow=ft.BoxShadow(
+            spread_radius=1,
+            blur_radius=14,
+            color="#712AE266",
+            offset=ft.Offset(0, 4),
+        ),
+        alignment=ft.Alignment.CENTER,
+        ink=True,
+        tooltip="Leaksee AI Concierge",
+        visible=True,
+        animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
+        on_click=lambda e: _switch_tab(5),
+        content=ft.Icon(ft.Icons.AUTO_AWESOME, color="#FFFFFF", size=20),
+    )
+
+    # Radial Dark/Light Mode Ripple Overlay expanding from toggle button
+    theme_wave_circle = ft.Container(
+        width=64,
+        height=64,
+        border_radius=32,
+        bgcolor="#0F131D",
+        scale=0.01,
+        opacity=0.0,
+        animate_scale=ft.Animation(380, ft.AnimationCurve.EASE_OUT_CUBIC),
+        animate_opacity=ft.Animation(240, ft.AnimationCurve.EASE_IN_OUT),
+    )
+    theme_wave_overlay = ft.Container(
+        expand=True,
+        visible=False,
+        alignment=ft.Alignment.TOP_RIGHT,
+        padding=ft.Padding.only(top=18, right=18),
+        clip_behavior=ft.ClipBehavior.HARD_EDGE,
+        content=theme_wave_circle,
+    )
+
+    app_stack = ft.Stack(
+        expand=True,
+        controls=[
+            app_layout,
+            floating_ai_bubble,
+            theme_wave_overlay,
+        ],
+    )
+    app_container.content = app_stack
+
+    wave_seq = [0]
+
+    def _run_radial_theme_transition(target_is_dark: bool, origin: str, commit_fn) -> None:
+        if not hasattr(page, "run_task"):
+            commit_fn()
+            return
+        wave_seq[0] += 1
+        my_seq = wave_seq[0]
+
+        async def _animate_wave():
+            try:
+                theme_wave_circle.bgcolor = "#0F131D" if target_is_dark else "#FAF8FF"
+                if origin == "center":
+                    theme_wave_overlay.alignment = ft.Alignment.CENTER
+                    theme_wave_overlay.padding = ft.Padding.all(0)
+                else:
+                    theme_wave_overlay.alignment = ft.Alignment.TOP_RIGHT
+                    theme_wave_overlay.padding = ft.Padding.only(top=18, right=18)
+                theme_wave_circle.scale = 0.01
+                theme_wave_circle.opacity = 0.92
+                theme_wave_overlay.visible = True
+                page.update()
+
+                await asyncio.sleep(0.02)
+                if wave_seq[0] != my_seq:
+                    return
+                theme_wave_circle.scale = 28.0
+                page.update()
+
+                await asyncio.sleep(0.18)
+                if wave_seq[0] != my_seq:
+                    return
+                commit_fn()
+
+                await asyncio.sleep(0.06)
+                if wave_seq[0] != my_seq:
+                    return
+                theme_wave_circle.opacity = 0.0
+                page.update()
+
+                await asyncio.sleep(0.26)
+                if wave_seq[0] != my_seq:
+                    return
+                theme_wave_overlay.visible = False
+                theme_wave_circle.scale = 0.01
+                page.update()
+            except Exception:
+                theme_wave_overlay.visible = False
+                commit_fn()
+
+        try:
+            page.run_task(_animate_wave)
+        except Exception:
+            commit_fn()
+
+    theme_manager.set_transition_runner(_run_radial_theme_transition)
 
     # 6. Navigation State & Helpers
     current_tab = [0]
@@ -339,8 +470,15 @@ def main(page: ft.Page) -> None:
     welcome_view_ref: list[Optional[WelcomeView]] = [None]
     stale_tabs: set[int] = set()
 
+    def _update_floating_ai_visibility() -> None:
+        floating_ai_bubble.visible = (
+            current_nav_state["view"] == "tab"
+            and current_tab[0] != 5
+            and profile_service.has_profile()
+        )
+
     def _rebuild_tab(index: int) -> ft.Control:
-        nonlocal dashboard_control, transactions_control, analytics_control, assistant_control, personalization_control
+        nonlocal dashboard_control, transactions_control, subscriptions_control, analytics_control, personalization_control, assistant_control
         stale_tabs.discard(index)
         if index == 0:
             dashboard_control = dashboard_view.build()
@@ -349,13 +487,16 @@ def main(page: ft.Page) -> None:
             transactions_control = transactions_view.build()
             return transactions_control
         if index == 2:
-            assistant_control = assistant_view.build()
-            return assistant_control
+            subscriptions_control = subscriptions_view.build()
+            return subscriptions_control
         if index == 3:
             analytics_control = analytics_view.build()
             return analytics_control
-        personalization_control = personalization_view.build()
-        return personalization_control
+        if index == 4:
+            personalization_control = personalization_view.build()
+            return personalization_control
+        assistant_control = assistant_view.build()
+        return assistant_control
 
     def _get_tab_control(index: int) -> ft.Control:
         if index == 0:
@@ -363,10 +504,12 @@ def main(page: ft.Page) -> None:
         if index == 1:
             return transactions_control
         if index == 2:
-            return assistant_control
+            return subscriptions_control
         if index == 3:
             return analytics_control
-        return personalization_control
+        if index == 4:
+            return personalization_control
+        return assistant_control
 
     def _refresh_tab(index: int) -> None:
         if index == 0:
@@ -374,21 +517,24 @@ def main(page: ft.Page) -> None:
         elif index == 1:
             transactions_view.refresh()
         elif index == 2:
-            assistant_view.refresh()
+            subscriptions_view.refresh()
         elif index == 3:
             analytics_view.refresh()
         elif index == 4:
             personalization_view.refresh()
+        elif index == 5:
+            assistant_view.refresh()
 
     def _switch_tab(index: int) -> None:
         current_tab[0] = index
         current_nav_state["view"] = "tab"
         current_nav_state["txn"] = None
         _update_dock_ui()
+        _update_floating_ai_visibility()
         theme_tag = "d" if theme_manager.is_dark() else "l"
         if index in stale_tabs:
             ctrl = _rebuild_tab(index)
-            if index in (0, 1, 2, 4):
+            if index in (0, 1, 2, 4, 5):
                 _refresh_tab(index)
         else:
             ctrl = _get_tab_control(index)
@@ -403,6 +549,7 @@ def main(page: ft.Page) -> None:
         current_nav_state["view"] = "add_edit"
         current_nav_state["txn"] = None
         current_nav_state["type"] = txn_type
+        _update_floating_ai_visibility()
         theme_tag = "d" if theme_manager.is_dark() else "l"
         _set_content(add_edit_view.build(None, initial_type=txn_type), f"add_{txn_type}_{theme_tag}")
         try:
@@ -415,6 +562,7 @@ def main(page: ft.Page) -> None:
         current_nav_state["txn"] = txn
         t_type = txn.transaction_type.value if hasattr(txn.transaction_type, "value") else str(txn.transaction_type)
         current_nav_state["type"] = t_type
+        _update_floating_ai_visibility()
         theme_tag = "d" if theme_manager.is_dark() else "l"
         _set_content(add_edit_view.build(txn), f"edit_{txn.id}_{theme_tag}")
         try:
@@ -433,8 +581,9 @@ def main(page: ft.Page) -> None:
         welcome_view = WelcomeView(on_complete=_start_main_app)
         welcome_view.set_page(page)
         welcome_view_ref[0] = welcome_view
+        floating_ai_bubble.visible = False
         _set_content(welcome_view.build(), "welcome")
-        app_container.content = content_area
+        app_container.content = ft.Stack(expand=True, controls=[content_area, theme_wave_overlay])
         page.add(shell_wrapper)
         page.update()
 
@@ -456,6 +605,9 @@ def main(page: ft.Page) -> None:
     add_edit_view = AddEditTransactionView(go_back_fn=_go_back)
     add_edit_view.set_page(page)
 
+    subscriptions_view = SubscriptionsView(switch_to_tab=_switch_tab)
+    subscriptions_view.set_page(page)
+
     analytics_view = AnalyticsView(switch_to_tab=_switch_tab)
     analytics_view.set_page(page)
 
@@ -470,6 +622,7 @@ def main(page: ft.Page) -> None:
 
     dashboard_control = dashboard_view.build()
     transactions_control = transactions_view.build()
+    subscriptions_control = subscriptions_view.build()
     add_edit_control = add_edit_view.build()
     analytics_control = analytics_view.build()
     assistant_control = assistant_view.build()
@@ -486,9 +639,10 @@ def main(page: ft.Page) -> None:
         status_day_date_text.color = c["on_surface_variant"]
         status_time_text.color = c["primary"]
         _update_dock_ui()
+        _update_floating_ai_visibility()
 
         # Defer rebuilding hidden tabs until visited for an instant, lag-free toggle
-        stale_tabs.update({0, 1, 2, 3, 4})
+        stale_tabs.update({0, 1, 2, 3, 4, 5})
         theme_tag = "d" if is_dark else "l"
 
         if not profile_service.has_profile() and welcome_view_ref[0]:
@@ -502,11 +656,42 @@ def main(page: ft.Page) -> None:
         else:
             idx = current_tab[0]
             active_ctrl = _rebuild_tab(idx)
-            if idx in (0, 1, 2, 4):
+            if idx in (0, 1, 2, 4, 5):
                 _refresh_tab(idx)
             _set_content(active_ctrl, f"tab_{idx}_{theme_tag}")
 
     theme_manager.register_listener(_on_app_theme_changed)
+
+    def _run_startup_background_tasks() -> None:
+        # 1. Auto-process any due recurring subscriptions
+        try:
+            u = profile_service.get_current_user()
+            if u:
+                SubscriptionService().process_due_subscriptions(u.id)
+        except Exception as ex:
+            logger.debug("Startup subscription processing skipped: %s", ex)
+
+        # 2. Non-blocking OTA update check against GitHub Releases
+        def _ota_worker():
+            try:
+                res = UpdateService().check_for_updates()
+                if res.has_update:
+                    sb = ft.SnackBar(
+                        content=ft.Text(f"Leaksee v{res.latest_version} is available!", color="#FFFFFF"),
+                        action="Update",
+                        on_action=lambda e: show_ota_update_dialog(page, res),
+                        bgcolor="#1E58FF",
+                        duration=6000,
+                    )
+                    if hasattr(page, "overlay"):
+                        page.overlay.append(sb)
+                    page.snack_bar = sb
+                    sb.open = True
+                    page.update()
+            except Exception:
+                pass
+
+        threading.Thread(target=_ota_worker, daemon=True).start()
 
     # 9. App Router: Onboarding vs Main Application
     def _start_main_app() -> None:
@@ -514,17 +699,20 @@ def main(page: ft.Page) -> None:
         theme_tag = "d" if theme_manager.is_dark() else "l"
         _set_content(dashboard_control, f"tab_0_{theme_tag}")
         dashboard_view.refresh()
-        app_container.content = app_layout
+        app_container.content = app_stack
         _update_dock_ui()
+        _update_floating_ai_visibility()
         page.add(shell_wrapper)
         page.update()
+        _run_startup_background_tasks()
 
     if not profile_service.has_profile():
         welcome_view = WelcomeView(on_complete=_start_main_app)
         welcome_view.set_page(page)
         welcome_view_ref[0] = welcome_view
+        floating_ai_bubble.visible = False
         _set_content(welcome_view.build(), "welcome_init")
-        app_container.content = content_area
+        app_container.content = ft.Stack(expand=True, controls=[content_area, theme_wave_overlay])
         page.add(shell_wrapper)
         page.update()
     else:

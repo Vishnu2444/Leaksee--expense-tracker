@@ -65,7 +65,7 @@ class WelcomeView:
             icon_color=COLOR_ON_SURFACE,
             icon_size=20,
             tooltip="Toggle Dark Mode",
-            on_click=lambda e: theme_manager.toggle(self._page),
+            on_click=lambda e: theme_manager.toggle(self._page, origin="top_right"),
         )
         theme_manager.register_listener(self._on_theme_changed)
 
@@ -397,6 +397,22 @@ class WelcomeView:
             ),
         )
 
+        def _open_cloud_restore(ev):
+            if not self._page:
+                return
+            from screens.auth.auth_dialog import show_cloud_account_dialog
+
+            def _after_cloud_close():
+                if self._profile_service.has_profile():
+                    self._on_complete()
+
+            show_cloud_account_dialog(self._page, on_change=_after_cloud_close, initial_mode="LOGIN")
+
+        cloud_restore_btn = ft.TextButton(
+            content=ft.Text("Already have a Cloud Account? Sign In & Restore", size=12, color=COLOR_PRIMARY),
+            on_click=_open_cloud_restore,
+        )
+
         # Main Action Button
         continue_btn = ft.ElevatedButton(
             content=ft.Row(
@@ -477,6 +493,7 @@ class WelcomeView:
                 security_note,
                 self._error_text,
                 continue_btn,
+                ft.Row(alignment=ft.MainAxisAlignment.CENTER, controls=[cloud_restore_btn]),
                 ft.Row(alignment=ft.MainAxisAlignment.CENTER, controls=[skip_btn]),
                 ft.Container(height=20),
             ],

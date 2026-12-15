@@ -37,6 +37,13 @@ LOG_LEVEL: str = os.getenv("LEAKSEE_LOG_LEVEL") or os.getenv("SPENDORA_LOG_LEVEL
 # AI API keys — loaded from environment, NEVER hard-coded.
 GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
 
+# Supabase Cloud Auth & Storage Hosting (optional; configurable in .env or Settings)
+SUPABASE_URL: str = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_ANON_KEY: str = (os.getenv("SUPABASE_ANON_KEY") or "").strip()
+
+# OTA Update Source (GitHub Releases)
+GITHUB_REPO: str = os.getenv("LEAKSEE_GITHUB_REPO", "Vishnu2444/Leaksee--expense-tracker").strip()
+
 # ---------------------------------------------------------------------------
 # Database
 # ---------------------------------------------------------------------------
@@ -283,7 +290,8 @@ PROFESSION_CATEGORY_SUGGESTIONS: dict[str, list[dict]] = {
 # ---------------------------------------------------------------------------
 
 APP_NAME: str = "LEAKSEE"
-APP_VERSION: str = "2.4"
+APP_VERSION: str = "1.0.3"
+APP_BUILD_NUMBER: int = 4
 
 # Primary Brand (Royal & Electric Blue)
 COLOR_PRIMARY: str = "#0041DC"

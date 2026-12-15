@@ -60,6 +60,13 @@ class CategorySource(str, enum.Enum):
     USER = "USER"           # Created entirely by the user.
 
 
+class SubscriptionFrequency(str, enum.Enum):
+    WEEKLY = "WEEKLY"
+    MONTHLY = "MONTHLY"
+    QUARTERLY = "QUARTERLY"
+    YEARLY = "YEARLY"
+
+
 # ---------------------------------------------------------------------------
 # User
 # ---------------------------------------------------------------------------
@@ -101,6 +108,9 @@ class User(Base):
     )
     preferences: Mapped[List["UserPreference"]] = relationship(
         "UserPreference", back_populates="user", cascade="all, delete-orphan"
+    )
+    subscriptions: Mapped[List["RecurringSubscription"]] = relationship(
+        "RecurringSubscription", back_populates="user", cascade="all, delete-orphan"
     )
 
     def __repr__(self) -> str:
@@ -274,4 +284,62 @@ class UserPreference(Base):
 
     def __repr__(self) -> str:
         return f"<UserPreference user_id={self.user_id} key={self.key!r}>"
+
+
+# ---------------------------------------------------------------------------
+# RecurringSubscription
+# ---------------------------------------------------------------------------
+
+class RecurringSubscription(Base):
+    """
+    A recurring expense or subscription schedule (e.g. Netflix, PG Rent, WiFi).
+
+    amount_paise is stored as a POSITIVE integer in minor units.
+    """
+    __tablename__ = "recurring_subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    category_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    subcategory_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("subcategories.id", ondelete="SET NULL"), nullable=True
+    )
+
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    amount_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+    transaction_type: Mapped[TransactionType] = mapped_column(
+        Enum(TransactionType), nullable=False, default=TransactionType.EXPENSE
+    )
+    frequency: Mapped[SubscriptionFrequency] = mapped_column(
+        Enum(SubscriptionFrequency), nullable=False, default=SubscriptionFrequency.MONTHLY
+    )
+    next_due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    auto_log: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    last_logged_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="subscriptions")
+    category: Mapped[Optional["Category"]] = relationship("Category")
+    subcategory: Mapped[Optional["Subcategory"]] = relationship("Subcategory")
+
+    __table_args__ = (
+        Index("ix_subscriptions_user_id", "user_id"),
+        Index("ix_subscriptions_user_due", "user_id", "next_due_date"),
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<RecurringSubscription id={self.id} name={self.name!r} "
+            f"freq={self.frequency.value} next_due={self.next_due_date}>"
+        )
 
