@@ -93,16 +93,16 @@ def build_chat_bubble(
                         spacing=6,
                         controls=[
                             ft.Text(
-                                "Spendora AI",
-                                color=COLOR_PRIMARY,
+                                "Leaksee AI",
+                                color="#C0C1FF" if is_dark else COLOR_PRIMARY,
                                 size=12,
                                 weight=ft.FontWeight.W_700,
                             ),
                             ft.Container(
-                                bgcolor=f"{COLOR_PRIMARY}18",
+                                bgcolor=ft.Colors.with_opacity(0.14, "#8B5CF6" if is_dark else COLOR_PRIMARY),
                                 border_radius=6,
                                 padding=ft.Padding.symmetric(horizontal=6, vertical=2),
-                                content=ft.Text("CONCIERGE", size=9, weight=ft.FontWeight.W_800, color=COLOR_PRIMARY),
+                                content=ft.Text("CONCIERGE", size=9, weight=ft.FontWeight.W_800, color="#C0C1FF" if is_dark else COLOR_PRIMARY),
                             ),
                         ],
                     ),
@@ -110,7 +110,7 @@ def build_chat_bubble(
                         [
                             ft.Text(
                                 timestamp,
-                                color=COLOR_SECONDARY,
+                                color="#94A3B8" if is_dark else COLOR_SECONDARY,
                                 size=11,
                             )
                         ]
@@ -126,8 +126,8 @@ def build_chat_bubble(
         if action_badge:
             badge_controls.append(
                 ft.Container(
-                    bgcolor=f"{COLOR_EMERALD_ACCENT}18",
-                    border=ft.Border.all(1, f"{COLOR_EMERALD_ACCENT}40"),
+                    bgcolor=ft.Colors.with_opacity(0.12, COLOR_EMERALD_ACCENT),
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT)),
                     border_radius=8,
                     padding=ft.Padding.symmetric(horizontal=8, vertical=3),
                     content=ft.Text(action_badge, size=11, weight=ft.FontWeight.W_700, color=COLOR_EMERALD_ACCENT),
@@ -135,10 +135,16 @@ def build_chat_bubble(
             )
 
         # Markdown body
+        md_style = (
+            ft.MarkdownStyleSheet(p_text_style=ft.TextStyle(color="#FFFFFF", size=14))
+            if (is_dark and hasattr(ft, "MarkdownStyleSheet"))
+            else None
+        )
         body_control = ft.Markdown(
             text,
             selectable=True,
             extension_set=ft.MarkdownExtensionSet.GITHUB_WEB,
+            md_style_sheet=md_style,
         )
 
         # Optional suggested chips
@@ -151,13 +157,13 @@ def build_chat_bubble(
 
                 chips_list.append(
                     ft.Container(
-                        bgcolor=COLOR_SURFACE_CARD,
-                        border=ft.Border.all(1, COLOR_OUTLINE_VARIANT),
+                        bgcolor="#151D30" if is_dark else COLOR_SURFACE_CARD,
+                        border=ft.Border.all(1, "#222E48" if is_dark else COLOR_OUTLINE_VARIANT),
                         border_radius=16,
                         padding=ft.Padding.symmetric(horizontal=10, vertical=6),
                         ink=True,
                         on_click=_make_click(),
-                        content=ft.Text(chip_text, size=11, weight=ft.FontWeight.W_600, color=COLOR_PRIMARY),
+                        content=ft.Text(chip_text, size=11, weight=ft.FontWeight.W_600, color="#C0C1FF" if is_dark else COLOR_PRIMARY),
                     )
                 )
 

@@ -705,6 +705,137 @@ def main(page: ft.Page) -> None:
 
         threading.Thread(target=_ota_worker, daemon=True).start()
 
+    # 8.5 Exit Confirmation ("Are you sure you want to exit?")
+    exit_dialog_open = [False]
+
+    def _show_exit_confirmation_dialog(from_pop: bool = False) -> None:
+        if exit_dialog_open[0]:
+            return
+        exit_dialog_open[0] = True
+        is_dark = theme_manager.is_dark()
+        card_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+
+        def _stay(e=None):
+            exit_dialog_open[0] = False
+            exit_dlg.open = False
+            try:
+                page.update()
+            except Exception:
+                pass
+            if from_pop and getattr(page, "views", None):
+                async def _deny():
+                    try:
+                        await page.views[0].confirm_pop(False)
+                    except Exception:
+                        pass
+                try:
+                    page.run_task(_deny)
+                except Exception:
+                    pass
+
+        def _confirm_exit(e=None):
+            exit_dialog_open[0] = False
+            exit_dlg.open = False
+            try:
+                page.update()
+            except Exception:
+                pass
+            if from_pop and getattr(page, "views", None):
+                async def _allow():
+                    try:
+                        await page.views[0].confirm_pop(True)
+                    except Exception:
+                        pass
+                try:
+                    page.run_task(_allow)
+                    return
+                except Exception:
+                    pass
+            try:
+                if hasattr(page, "window") and page.window:
+                    page.window.prevent_close = False
+                    page.run_task(page.window.close)
+            except Exception:
+                pass
+
+        exit_dlg = ft.AlertDialog(
+            modal=True,
+            bgcolor=card_bg,
+            title=ft.Row(
+                spacing=8,
+                controls=[
+                    ft.Icon(ft.Icons.EXIT_TO_APP, color="#FF5A36", size=22),
+                    ft.Text("Exit Leaksee", size=17, weight=ft.FontWeight.W_800, color=text_col),
+                ],
+            ),
+            content=ft.Text("Are you sure you want to exit?", size=14, color=text_col),
+            actions=[
+                ft.TextButton("No, Stay", on_click=_stay),
+                ft.ElevatedButton("Yes, Exit", bgcolor="#FF5A36", color="#FFFFFF", on_click=_confirm_exit),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        )
+        if hasattr(page, "overlay"):
+            page.overlay.append(exit_dlg)
+        exit_dlg.open = True
+        try:
+            page.update()
+        except Exception:
+            pass
+
+    def _on_confirm_pop(e=None) -> None:
+        # 1. Close any open modal dialog first
+        if hasattr(page, "overlay") and page.overlay:
+            open_dlgs = [d for d in page.overlay if isinstance(d, ft.AlertDialog) and getattr(d, "open", False)]
+            if open_dlgs:
+                for d in open_dlgs:
+                    d.open = False
+                exit_dialog_open[0] = False
+                try:
+                    page.update()
+                except Exception:
+                    pass
+                async def _cancel_pop():
+                    try:
+                        await page.views[0].confirm_pop(False)
+                    except Exception:
+                        pass
+                page.run_task(_cancel_pop)
+                return
+
+        # 2. Navigate back from Add/Edit or non-Home tabs before prompting exit
+        if current_nav_state["view"] == "add_edit":
+            _go_back()
+            page.run_task(lambda: page.views[0].confirm_pop(False))
+            return
+        if current_tab[0] != 0:
+            _switch_tab(0)
+            page.run_task(lambda: page.views[0].confirm_pop(False))
+            return
+
+        # 3. At Home root -> ask "Are you sure you want to exit?"
+        _show_exit_confirmation_dialog(from_pop=True)
+
+    try:
+        if getattr(page, "views", None):
+            page.views[0].can_pop = False
+            page.views[0].on_confirm_pop = _on_confirm_pop
+    except Exception:
+        pass
+
+    try:
+        if hasattr(page, "window") and page.window:
+            page.window.prevent_close = True
+
+            def _on_window_event(e):
+                if getattr(e, "data", "") == "close":
+                    _show_exit_confirmation_dialog(from_pop=False)
+
+            page.window.on_event = _on_window_event
+    except Exception:
+        pass
+
     # 9. App Router: Onboarding vs Main Application
     def _start_main_app() -> None:
         page.clean()

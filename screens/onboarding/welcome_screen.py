@@ -146,9 +146,22 @@ class WelcomeView:
     def set_page(self, page: ft.Page) -> None:
         self._page = page
 
+    def _sync_input_theme(self, is_dark: bool) -> None:
+        card_bg = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        border_col = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
+        for fld in (self._name_field, self._age_field, self._income_field, self._city_field, self._custom_prof_field):
+            fld.bgcolor = card_bg
+            fld.border_color = border_col
+            fld.color = text_col
+            fld.text_style = ft.TextStyle(color=text_col, size=14, weight=ft.FontWeight.W_500)
+            fld.hint_style = ft.TextStyle(color=sub_col, size=13)
+
     def _on_theme_changed(self, is_dark: bool) -> None:
         self._theme_icon.icon = ft.Icons.LIGHT_MODE if is_dark else ft.Icons.DARK_MODE
         self._theme_icon.icon_color = "#F8FAFC" if is_dark else COLOR_ON_SURFACE
+        self._sync_input_theme(is_dark)
         if hasattr(self, "_main_container") and self._main_container:
             self._main_container.bgcolor = "#090D16" if is_dark else COLOR_BACKGROUND
             try:
@@ -323,6 +336,13 @@ class WelcomeView:
             border_radius=3,
         )
 
+        is_dark = theme_manager.is_dark()
+        card_bg_w = "#151D30" if is_dark else COLOR_SURFACE_CARD
+        border_col_w = "#222E48" if is_dark else COLOR_OUTLINE_VARIANT
+        text_col_w = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        sub_col_w = "#94A3B8" if is_dark else COLOR_ON_SURFACE_VARIANT
+        self._sync_input_theme(is_dark)
+
         # Title section
         title_section = ft.Column(
             spacing=6,
@@ -341,7 +361,7 @@ class WelcomeView:
                             "Welcome to LEAKSEE",
                             size=22,
                             weight=ft.FontWeight.W_800,
-                            color=COLOR_ON_SURFACE,
+                            color=text_col_w,
                         ),
                         ft.Text("👋", size=22),
                     ],
@@ -349,7 +369,7 @@ class WelcomeView:
                 ft.Text(
                     "Let's set up your personalized ledger and Leaksee AI smart predictions.",
                     size=14,
-                    color=COLOR_ON_SURFACE_VARIANT,
+                    color=sub_col_w,
                 ),
             ],
         )
@@ -362,7 +382,7 @@ class WelcomeView:
                     expand=True,
                     spacing=6,
                     controls=[
-                        ft.Text("Age (optional)", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                        ft.Text("Age (optional)", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                         self._age_field,
                     ],
                 ),
@@ -370,7 +390,7 @@ class WelcomeView:
                     expand=True,
                     spacing=6,
                     controls=[
-                        ft.Text("Monthly Income (opt)", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                        ft.Text("Monthly Income (opt)", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                         self._income_field,
                     ],
                 ),
@@ -559,7 +579,7 @@ class WelcomeView:
                         ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
-                                ft.Text("Full Name *", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                                ft.Text("Full Name *", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                                 ft.Text("Verified", size=11, weight=ft.FontWeight.W_700, color=COLOR_PRIMARY),
                             ],
                         ),
@@ -570,7 +590,7 @@ class WelcomeView:
                 ft.Column(
                     spacing=6,
                     controls=[
-                        ft.Text("Profession *", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                        ft.Text("Profession *", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                         self._prof_chips_row,
                         self._custom_prof_container,
                     ],
@@ -581,7 +601,7 @@ class WelcomeView:
                 ft.Column(
                     spacing=6,
                     controls=[
-                        ft.Text("City / Location (optional)", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                        ft.Text("City / Location (optional)", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                         self._city_field,
                     ],
                 ),
@@ -592,7 +612,7 @@ class WelcomeView:
                         ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
-                                ft.Text("Primary Currency *", size=13, weight=ft.FontWeight.W_600, color=COLOR_ON_SURFACE),
+                                ft.Text("Primary Currency *", size=13, weight=ft.FontWeight.W_600, color=text_col_w),
                                 ft.Text("₹ INR AUTO-DETECTED", size=10, weight=ft.FontWeight.W_700, color=COLOR_PRIMARY),
                             ],
                         ),

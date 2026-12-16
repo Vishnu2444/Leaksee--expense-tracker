@@ -389,10 +389,13 @@ class AddEditTransactionView:
         self._title.color = text_col
         self._subcategory_label.color = sub_col
         self._currency_symbol_text.color = sub_col
+        self._amount_display.color = text_col
         self._amount_display.text_style = ft.TextStyle(weight=ft.FontWeight.W_800, color=text_col)
         self._date_text.color = text_col
         self._note_field.bgcolor = input_bg
+        self._note_field.color = text_col
         self._note_field.text_style = ft.TextStyle(color=text_col)
+        self._note_field.hint_style = ft.TextStyle(color=sub_col)
         self._note_field.border_color = border_col
 
         # Top Bar
@@ -439,7 +442,7 @@ class AddEditTransactionView:
                     # Large Amount Display
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
-                        vertical_alignment=ft.CrossAxisAlignment.BASELINE,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=4,
                         controls=[
                             self._currency_symbol_text,

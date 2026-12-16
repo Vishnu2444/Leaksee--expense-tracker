@@ -11,9 +11,11 @@ Manages recurring expenses/subscriptions (rent, broadband, OTT, SIP, utilities):
 from __future__ import annotations
 
 import calendar
+import json
 import logging
 from datetime import date, datetime, timedelta
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlencode
 
 from sqlalchemy.orm import joinedload
 
@@ -27,6 +29,7 @@ from database.models import (
     TransactionType,
     utcnow,
 )
+from utils.formatting import format_currency
 from utils.validators import amount_to_paise, validate_amount_string, validate_description
 
 logger = logging.getLogger(__name__)
@@ -308,3 +311,191 @@ class SubscriptionService:
                     session.expunge(txn)
 
         return created_txns
+
+    # ------------------------------------------------------------------
+    # Calendar Projection, Payment Reminders & Google Calendar Integration
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def project_due_dates_in_month(
+        subs: List[RecurringSubscription],
+        year: int,
+        month: int,
+        include_paused: bool = False,
+    ) -> Dict[date, List[RecurringSubscription]]:
+        """Project recurring due dates falling within (year, month) for calendar rendering."""
+        month_start = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        month_end = date(year, month, last_day)
+        by_day: Dict[date, List[RecurringSubscription]] = {}
+
+        for sub in subs:
+            if not include_paused and not sub.is_active:
+                continue
+            cur = sub.next_due_date
+            if cur is None:
+                continue
+            steps = 0
+            while cur <= month_end and steps < 64:
+                if cur >= month_start:
+                    by_day.setdefault(cur, []).append(sub)
+                nxt = advance_due_date(cur, sub.frequency)
+                if nxt <= cur:
+                    break
+                cur = nxt
+                steps += 1
+        return by_day
+
+    @staticmethod
+    def _recurrence_rrule(frequency: SubscriptionFrequency) -> str:
+        if frequency == SubscriptionFrequency.WEEKLY:
+            return "RRULE:FREQ=WEEKLY"
+        if frequency == SubscriptionFrequency.QUARTERLY:
+            return "RRULE:FREQ=MONTHLY;INTERVAL=3"
+        if frequency == SubscriptionFrequency.YEARLY:
+            return "RRULE:FREQ=YEARLY"
+        return "RRULE:FREQ=MONTHLY"
+
+    @classmethod
+    def build_google_calendar_event_url(
+        cls,
+        sub: RecurringSubscription,
+        currency: str = "INR",
+        remind_days_before: int = 1,
+        remind_time: str = "09:00",
+    ) -> str:
+        """Build a pre-filled Google Calendar event template URL for this recurring payment."""
+        amt_str = format_currency(sub.amount_paise, currency)
+        hh, mm = "09", "00"
+        if ":" in (remind_time or ""):
+            parts = remind_time.split(":", 1)
+            if parts[0].isdigit() and parts[1][:2].isdigit():
+                hh = f"{min(23, int(parts[0])):02d}"
+                mm = f"{min(59, int(parts[1][:2])):02d}"
+        end_hh = f"{(int(hh) + 1) % 24:02d}" if int(hh) < 23 else "23"
+        end_mm = mm if int(hh) < 23 else "59"
+        due = sub.next_due_date or date.today()
+        d_str = due.strftime("%Y%m%d")
+        dates_param = f"{d_str}T{hh}{mm}00/{d_str}T{end_hh}{end_mm}00"
+
+        rem_note = (
+            "Same day" if remind_days_before == 0 else f"{remind_days_before} day(s) before due date"
+        )
+        details = (
+            f"Leaksee Payment Reminder\n"
+            f"Amount: {amt_str}\n"
+            f"Cycle: {sub.frequency.value.title()}\n"
+            f"Reminder preference: {rem_note} at {hh}:{mm}\n"
+            f"{sub.notes or ''}"
+        ).strip()
+
+        params = {
+            "action": "TEMPLATE",
+            "text": f"Pay {sub.name} ({amt_str})",
+            "dates": dates_param,
+            "details": details,
+            "recur": cls._recurrence_rrule(sub.frequency),
+        }
+        return f"https://calendar.google.com/calendar/render?{urlencode(params)}"
+
+    @classmethod
+    def export_subscription_ics(
+        cls,
+        sub: RecurringSubscription,
+        currency: str = "INR",
+        remind_days_before: int = 1,
+        remind_time: str = "09:00",
+    ) -> bytes:
+        """Generate an RFC 5545 .ics calendar invite with VALARM reminder."""
+        amt_str = format_currency(sub.amount_paise, currency)
+        hh, mm = "09", "00"
+        if ":" in (remind_time or ""):
+            parts = remind_time.split(":", 1)
+            if parts[0].isdigit() and parts[1][:2].isdigit():
+                hh = f"{min(23, int(parts[0])):02d}"
+                mm = f"{min(59, int(parts[1][:2])):02d}"
+        due = sub.next_due_date or date.today()
+        dtstart = f"{due.strftime('%Y%m%d')}T{hh}{mm}00"
+        trigger = "-PT0M" if remind_days_before <= 0 else f"-P{int(remind_days_before)}D"
+        rrule = cls._recurrence_rrule(sub.frequency)
+        lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Leaksee//Subscription Payment Calendar//EN",
+            "BEGIN:VEVENT",
+            f"UID:leaksee-sub-{sub.id}@leaksee.app",
+            f"DTSTART:{dtstart}",
+            f"SUMMARY:Pay {sub.name} ({amt_str})",
+            f"DESCRIPTION:Recurring {sub.frequency.value.title()} payment via Leaksee",
+            rrule,
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            f"DESCRIPTION:Payment Reminder: {sub.name} ({amt_str})",
+            f"TRIGGER:{trigger}",
+            "END:VALARM",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ]
+        return "\r\n".join(lines).encode("utf-8")
+
+    def get_reminder_config(self, user_id: int, sub_id: int) -> Dict[str, Any]:
+        """Load per-subscription payment reminder settings from UserPreference."""
+        from services.profile_service import ProfileService
+
+        raw = ProfileService().get_preference(user_id, f"sub_reminder_{sub_id}")
+        default_cfg = {"enabled": True, "days_before": 1, "remind_time": "09:00"}
+        if not raw:
+            return default_cfg
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                return {
+                    "enabled": bool(data.get("enabled", True)),
+                    "days_before": int(data.get("days_before", 1)),
+                    "remind_time": str(data.get("remind_time") or "09:00"),
+                }
+        except Exception:
+            pass
+        return default_cfg
+
+    def set_reminder_config(
+        self,
+        user_id: int,
+        sub_id: int,
+        enabled: bool = True,
+        days_before: int = 1,
+        remind_time: str = "09:00",
+    ) -> Dict[str, Any]:
+        """Persist payment reminder configuration for a subscription."""
+        from services.profile_service import ProfileService
+
+        cfg = {
+            "enabled": bool(enabled),
+            "days_before": max(0, min(30, int(days_before))),
+            "remind_time": (remind_time or "09:00").strip() or "09:00",
+        }
+        ProfileService().set_preference(user_id, f"sub_reminder_{sub_id}", json.dumps(cfg))
+        return cfg
+
+    def get_upcoming_reminders(
+        self,
+        user_id: int,
+        as_of: Optional[date] = None,
+    ) -> List[Dict[str, Any]]:
+        """Return active subscriptions whose due date falls inside their reminder window."""
+        today_d = as_of or date.today()
+        subs = self.list_subscriptions(user_id=user_id, active_only=True)
+        alerts: List[Dict[str, Any]] = []
+        for s in subs:
+            cfg = self.get_reminder_config(user_id, s.id)
+            if not cfg["enabled"]:
+                continue
+            days_until = (s.next_due_date - today_d).days
+            if days_until <= cfg["days_before"]:
+                alerts.append({
+                    "subscription": s,
+                    "days_until": days_until,
+                    "reminder": cfg,
+                })
+        alerts.sort(key=lambda item: item["days_until"])
+        return alerts

@@ -157,14 +157,32 @@ class AssistantView:
     def _on_toggle_theme(self, e) -> None:
         theme_manager.toggle(self._page, origin="top_right")
 
+    def _apply_theme_to_inputs(self, is_dark: bool) -> None:
+        text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
+        sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
+        primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._greeting_title.color = text_col
+        self._subtitle_text.color = sub_col
+        self._burn_rate_text.color = sub_col
+        if self._burn_status_text.value != "Attention":
+            self._burn_status_text.color = text_col
+        self._input_field.color = text_col
+        self._input_field.cursor_color = primary_col
+        self._input_field.text_style = ft.TextStyle(color=text_col, size=14)
+        self._input_field.hint_style = ft.TextStyle(color=sub_col, size=13)
+
     def _on_theme_changed(self) -> None:
-        self._theme_icon.icon = ft.Icons.LIGHT_MODE if theme_manager.is_dark() else ft.Icons.DARK_MODE
+        is_dark = theme_manager.is_dark()
+        self._theme_icon.icon = ft.Icons.LIGHT_MODE if is_dark else ft.Icons.DARK_MODE
+        self._theme_icon.icon_color = "#F8FAFC" if is_dark else COLOR_ON_SURFACE
         if hasattr(self, "_live_time_text") and self._live_time_text:
-            self._live_time_text.color = "#908FA0" if theme_manager.is_dark() else COLOR_OUTLINE
+            self._live_time_text.color = "#908FA0" if is_dark else COLOR_OUTLINE
             try:
                 self._live_time_text.update()
             except Exception:
                 pass
+        self._apply_theme_to_inputs(is_dark)
         if self._page:
             try:
                 self._theme_icon.update()
@@ -496,6 +514,9 @@ class AssistantView:
         text_col = "#FFFFFF" if is_dark else COLOR_ON_SURFACE
         sub_col = "#94A3B8" if is_dark else COLOR_OUTLINE
         input_bg = "#0F1726" if is_dark else COLOR_SURFACE_LOW
+        primary_col = "#8B5CF6" if is_dark else COLOR_PRIMARY
+
+        self._apply_theme_to_inputs(is_dark)
 
         # Top App Bar
         top_bar = ft.Container(
@@ -608,9 +629,9 @@ class AssistantView:
                                         width=38,
                                         height=38,
                                         border_radius=12,
-                                        bgcolor=f"{COLOR_SECONDARY}18",
+                                        bgcolor=ft.Colors.with_opacity(0.14, primary_col),
                                         alignment=ft.Alignment.CENTER,
-                                        content=ft.Icon(ft.Icons.AUTO_AWESOME, color="#8B5CF6" if is_dark else COLOR_SECONDARY, size=20),
+                                        content=ft.Icon(ft.Icons.AUTO_AWESOME, color=primary_col, size=20),
                                     ),
                                     ft.Column(
                                         spacing=2,
@@ -622,8 +643,8 @@ class AssistantView:
                                 ],
                             ),
                             ft.Container(
-                                bgcolor=f"{COLOR_EMERALD_ACCENT}15",
-                                border=ft.Border.all(1, f"{COLOR_EMERALD_ACCENT}40"),
+                                bgcolor=ft.Colors.with_opacity(0.12, COLOR_EMERALD_ACCENT),
+                                border=ft.Border.all(1, ft.Colors.with_opacity(0.35, COLOR_EMERALD_ACCENT)),
                                 border_radius=12,
                                 padding=ft.Padding.symmetric(horizontal=8, vertical=3),
                                 content=ft.Row(
@@ -657,7 +678,7 @@ class AssistantView:
                                             controls=[
                                                 self._surplus_value_text,
                                                 ft.Container(
-                                                    bgcolor=f"{COLOR_EMERALD_ACCENT}20",
+                                                    bgcolor=ft.Colors.with_opacity(0.14, COLOR_EMERALD_ACCENT),
                                                     border_radius=8,
                                                     padding=ft.Padding.symmetric(horizontal=4, vertical=2),
                                                     content=self._surplus_pct_text,
@@ -691,76 +712,6 @@ class AssistantView:
                     ),
                 ],
             ),
-        )
-
-        # Proactive Insights Carousel Cards
-        def _on_insight_action(btn_text: str, title: str) -> None:
-            if "Set Cap" in btn_text:
-                self._show_snackbar("Budget Cap of ₹1,200 set for Uber trips! Anomaly resolved.", COLOR_PRIMARY_CONTAINER)
-            elif "Auto-Track" in btn_text:
-                self._show_snackbar("Tax deduction auto-tracking activated for gadget & cloud spends!", COLOR_EMERALD_ACCENT)
-            elif "Review Split" in btn_text:
-                if self._switch_to_tab:
-                    self._switch_to_tab(3)
-                else:
-                    self._process_query(title)
-            else:
-                self._process_query(title)
-
-        def _insight_card(tag: str, tag_col: str, title: str, desc: str, btn_text: str, btn_col: str) -> ft.Container:
-            return ft.Container(
-                width=260,
-                bgcolor=card_bg,
-                border=ft.Border.all(1, border_col),
-                border_radius=20,
-                padding=ft.Padding.all(14),
-                shadow=ft.BoxShadow(spread_radius=1, blur_radius=12, color="#00000033" if is_dark else "#0D132208", offset=ft.Offset(0, 3)),
-                content=ft.Column(
-                    spacing=8,
-                    controls=[
-                        ft.Row(
-                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                            controls=[
-                                ft.Container(
-                                    bgcolor=f"{tag_col}15",
-                                    border_radius=8,
-                                    padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-                                    content=ft.Text(tag, size=10, weight=ft.FontWeight.W_700, color=tag_col),
-                                ),
-                                ft.Text("2h ago", size=10, color=sub_col),
-                            ],
-                        ),
-                        ft.Text(title, size=13, weight=ft.FontWeight.W_700, color=text_col),
-                        ft.Text(desc, size=11, color=sub_col),
-                        ft.Container(
-                            border=ft.Border.only(top=ft.BorderSide(1, border_col)),
-                            padding=ft.Padding.only(top=6),
-                            content=ft.Row(
-                                spacing=8,
-                                controls=[
-                                    ft.ElevatedButton(
-                                        btn_text,
-                                        bgcolor=btn_col,
-                                        color=COLOR_ON_PRIMARY,
-                                        height=32,
-                                        border_radius=10,
-                                        on_click=lambda e, bt=btn_text, tt=title: _on_insight_action(bt, tt),
-                                    ),
-                                ],
-                            ),
-                        ),
-                    ],
-                ),
-            )
-
-        insights_carousel = ft.Row(
-            scroll=ft.ScrollMode.HIDDEN,
-            spacing=12,
-            controls=[
-                _insight_card("Smart Anomaly", COLOR_CORAL_ACCENT, "Budget Optimization", "Keep weekly expenses aligned with your target budget.", "Set Budget", COLOR_PRIMARY_CONTAINER),
-                _insight_card("Tax Advantage", COLOR_EMERALD_ACCENT, "Deduction Discovery", "Identify deductible business and tech expenses.", "Auto-Track", COLOR_EMERALD_ACCENT),
-                _insight_card("Plan Ahead", "#8B5CF6" if is_dark else COLOR_PRIMARY, "Smart Allocations", "Structure future income with the 50/30/20 budget framework.", "Review Split", "#8B5CF6" if is_dark else COLOR_PRIMARY),
-            ],
         )
 
         # Recent Query & Leaksee Intelligence Response Box
@@ -921,7 +872,7 @@ class AssistantView:
                 controls=[
                     ft.IconButton(
                         icon=ft.Icons.ATTACH_FILE,
-                        icon_color=COLOR_OUTLINE,
+                        icon_color=sub_col,
                         icon_size=18,
                         tooltip="Attach Receipt / Document",
                         on_click=lambda e: self._show_snackbar("Receipt attached! AI scanning merchant and amount..."),
@@ -929,7 +880,7 @@ class AssistantView:
                     self._input_field,
                     ft.IconButton(
                         icon=ft.Icons.MIC,
-                        icon_color=COLOR_OUTLINE,
+                        icon_color=sub_col,
                         icon_size=18,
                         tooltip="Speak to Leaksee AI",
                         on_click=lambda e: self._show_snackbar("Listening... Speak your transaction details to Leaksee AI."),
@@ -937,7 +888,7 @@ class AssistantView:
                     ft.IconButton(
                         icon=ft.Icons.ARROW_UPWARD,
                         icon_color=COLOR_ON_PRIMARY,
-                        bgcolor=COLOR_PRIMARY_CONTAINER,
+                        bgcolor=primary_col,
                         icon_size=18,
                         tooltip="Send Prompt",
                         on_click=self._on_send,
@@ -952,10 +903,8 @@ class AssistantView:
             padding=ft.Padding.symmetric(horizontal=16, vertical=12),
             controls=[
                 concierge_card,
-                ft.Text("Proactive Insights", size=15, weight=ft.FontWeight.W_700, color=COLOR_ON_SURFACE),
-                insights_carousel,
                 recent_query_box,
-                ft.Text("Recommended Inquiries", size=12, weight=ft.FontWeight.W_700, color=COLOR_OUTLINE),
+                ft.Text("Recommended Inquiries", size=12, weight=ft.FontWeight.W_700, color=sub_col),
                 inquiries_row,
                 self._chat_column,
                 ft.Container(height=80),
@@ -1004,7 +953,7 @@ class AssistantView:
                 self._surplus_pct_text.value = "+Healthy"
                 self._surplus_pct_text.color = COLOR_EMERALD_ACCENT
                 self._burn_status_text.value = "Normal"
-                self._burn_status_text.color = COLOR_ON_SURFACE
+                self._burn_status_text.color = "#FFFFFF" if theme_manager.is_dark() else COLOR_ON_SURFACE
             else:
                 self._surplus_value_text.value = format_currency(net_paise, curr)
                 self._surplus_value_text.color = COLOR_CORAL_ACCENT
@@ -1012,6 +961,8 @@ class AssistantView:
                 self._surplus_pct_text.color = COLOR_CORAL_ACCENT
                 self._burn_status_text.value = "Attention"
                 self._burn_status_text.color = COLOR_CORAL_ACCENT
+
+            self._apply_theme_to_inputs(theme_manager.is_dark())
 
             self._burn_rate_text.value = f"{format_currency(daily_paise, curr)}/day"
             self._subtitle_text.value = f"I've analyzed your real-time cash flow for {m_label}. Runway is updated."

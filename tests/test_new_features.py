@@ -692,6 +692,64 @@ def test_portable_drive_file_backup_and_reinstall_restore(feature_db):
     assert "Restore Backup from Google Drive / Files" in w_texts
 
 
+def test_ai_cleanup_dark_mode_textfields_and_history_empty_state(feature_db):
+    from screens.assistant.assistant_screen import AssistantView
+    from screens.transactions.transactions_screen import TransactionsView
+    from screens.transactions.add_edit_transaction_screen import AddEditTransactionView
+    from config.theme_manager import ThemeMode, theme_manager
+
+    u = ProfileService().create_user(name="Vishnu", profession="Developer")
+    ProfileService().mark_onboarding_complete(u.id)
+
+    prev_dark = theme_manager.is_dark()
+    try:
+        theme_manager.set_theme(ThemeMode.DARK)
+
+        # 1. CompatibleTextField renders readable white text in dark mode
+        tf = ft.TextField(hint_text="Type here")
+        assert tf.color == "#FFFFFF"
+        assert tf.text_style.color == "#FFFFFF"
+
+        # 2. Assistant screen removed Proactive Insights and uses visible white/light text in dark mode
+        ast = AssistantView()
+        ast_ctrl = ast.build()
+        texts = []
+        def _walk(c):
+            if isinstance(c, ft.Text) and c.value:
+                texts.append(c.value)
+            if hasattr(c, "content") and isinstance(c.content, str):
+                texts.append(c.content)
+            elif hasattr(c, "content") and c.content:
+                _walk(c.content)
+            if hasattr(c, "controls") and c.controls:
+                for ch in c.controls:
+                    _walk(ch)
+        _walk(ast_ctrl)
+        assert "Proactive Insights" not in texts
+        assert "Budget Optimization" not in texts
+        assert ast._greeting_title.color == "#FFFFFF"
+        assert ast._input_field.color == "#FFFFFF"
+        assert ast._input_field.text_style.color == "#FFFFFF"
+
+        # 3. History empty state shows helpful prompt + Add Expense & Add Income actions
+        txns_view = TransactionsView(navigate_to_add_txn=lambda t: None)
+        txns_ctrl = txns_view.build()
+        txns_view.refresh()
+        texts.clear()
+        _walk(txns_ctrl)
+        assert "No history entries yet" in texts
+        assert "Add Expense" in texts
+        assert "Add Income" in texts
+
+        # 4. Edit Entry screen builds cleanly without CrossAxisAlignment.BASELINE assertion
+        edit_view = AddEditTransactionView(go_back_fn=lambda: None)
+        edit_ctrl = edit_view.build()
+        assert edit_ctrl is not None
+        assert edit_view._note_field.color == "#FFFFFF"
+    finally:
+        theme_manager.set_theme(ThemeMode.DARK if prev_dark else ThemeMode.LIGHT)
+
+
 def test_ui_polish_ai_bubble_scroll_header_profile_auth(feature_db):
     from screens.dashboard.dashboard_screen import DashboardView
 
@@ -736,3 +794,118 @@ def test_ui_polish_ai_bubble_scroll_header_profile_auth(feature_db):
     _walk(settings._profile_cloud_box)
     assert "Cloud Account Connected" in texts
     assert "vishnu@gmail.com" in texts
+
+
+def test_subscription_calendar_reminders_and_google_calendar(feature_db):
+    prof = ProfileService()
+    cats = CategoryService()
+    subs_svc = SubscriptionService()
+
+    user = prof.create_user(name="Vishnu", profession="Developer")
+    cat = cats.create_category(user.id, "Entertainment")
+
+    sub_m = subs_svc.create_subscription(
+        user_id=user.id,
+        name="Netflix 4K",
+        amount_str="649.00",
+        frequency="MONTHLY",
+        next_due_date=date(2026, 12, 20),
+        category_id=cat.id,
+        auto_log=True,
+    )
+    sub_w = subs_svc.create_subscription(
+        user_id=user.id,
+        name="Weekly Cloud Sync",
+        amount_str="99.00",
+        frequency="WEEKLY",
+        next_due_date=date(2026, 12, 10),
+        category_id=cat.id,
+        auto_log=False,
+    )
+
+    # 1. Monthly projection maps both the monthly date and recurring weekly occurrences
+    projected = subs_svc.project_due_dates_in_month([sub_m, sub_w], 2026, 12)
+    assert date(2026, 12, 20) in projected
+    assert any(s.name == "Netflix 4K" for s in projected[date(2026, 12, 20)])
+    assert date(2026, 12, 10) in projected
+    assert date(2026, 12, 17) in projected
+    assert date(2026, 12, 24) in projected
+    assert date(2026, 12, 31) in projected
+
+    # 2. Reminder persistence & upcoming reminders window
+    default_cfg = subs_svc.get_reminder_config(user.id, sub_m.id)
+    assert default_cfg["enabled"] is True
+    assert default_cfg["days_before"] == 1
+
+    saved_cfg = subs_svc.set_reminder_config(
+        user.id,
+        sub_m.id,
+        enabled=True,
+        days_before=3,
+        remind_time="10:30",
+    )
+    assert saved_cfg == {"enabled": True, "days_before": 3, "remind_time": "10:30"}
+    assert subs_svc.get_reminder_config(user.id, sub_m.id) == saved_cfg
+
+    upcoming = subs_svc.get_upcoming_reminders(user.id, as_of=date(2026, 12, 18))
+    assert any(item["subscription"].id == sub_m.id and item["days_until"] == 2 for item in upcoming)
+
+    # 3. Google Calendar template URL and ICS export with VALARM + RRULE
+    gcal_url = subs_svc.build_google_calendar_event_url(
+        sub_m,
+        currency="INR",
+        remind_days_before=3,
+        remind_time="10:30",
+    )
+    assert gcal_url.startswith("https://calendar.google.com/calendar/render?action=TEMPLATE")
+    assert "Netflix+4K" in gcal_url or "Netflix%204K" in gcal_url
+    assert "FREQ%3DMONTHLY" in gcal_url or "FREQ=MONTHLY" in gcal_url
+    assert "20261220T103000" in gcal_url
+
+    ics_bytes = subs_svc.export_subscription_ics(
+        sub_m,
+        currency="INR",
+        remind_days_before=3,
+        remind_time="10:30",
+    )
+    ics_text = ics_bytes.decode("utf-8")
+    assert "BEGIN:VCALENDAR" in ics_text
+    assert "BEGIN:VALARM" in ics_text
+    assert "TRIGGER:-P3D" in ics_text
+    assert "RRULE:FREQ=MONTHLY" in ics_text
+
+    # 4. SubscriptionsView Calendar mode switches, selects date, and renders reminders + Google Calendar actions
+    view = SubscriptionsView()
+    ctrl = view.build()
+    assert ctrl is not None
+    view.refresh()
+
+    view._cal_year = 2026
+    view._cal_month = 12
+    view._selected_cal_date = date(2026, 12, 20)
+    view._set_view_mode("CALENDAR")
+    assert view._view_mode == "CALENDAR"
+    assert view._calendar_column.visible is True
+    assert view._list_column.visible is False
+
+    cal_texts = []
+    def _collect(c):
+        if isinstance(c, ft.Text) and c.value:
+            cal_texts.append(c.value)
+        if hasattr(c, "label") and isinstance(c.label, str):
+            cal_texts.append(c.label)
+        if hasattr(c, "content") and isinstance(c.content, str):
+            cal_texts.append(c.content)
+        elif hasattr(c, "content") and c.content:
+            _collect(c.content)
+        if hasattr(c, "controls") and c.controls:
+            for ch in c.controls:
+                _collect(ch)
+
+    _collect(view._calendar_column)
+    _collect(view._view_switch_row)
+    joined = " | ".join(cal_texts)
+    assert "Payment Calendar" in joined
+    assert "Netflix 4K" in joined
+    assert "Google Calendar" in joined
+    assert "Reminder" in joined

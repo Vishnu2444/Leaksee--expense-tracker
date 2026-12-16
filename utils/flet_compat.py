@@ -189,7 +189,46 @@ class CompatibleColumn(_orig_col):
         super().__init__(*args, **kwargs)
 
 
+_orig_text_field = ft.TextField
+
+
+class CompatibleTextField(_orig_text_field):
+    """Ensures TextField typed text, hint, and labels remain clearly legible in dark mode."""
+
+    def __init__(self, *args, **kwargs):
+        try:
+            from config.settings import COLOR_ON_SURFACE, COLOR_SURFACE_CARD
+            from config.theme_manager import theme_manager
+
+            if theme_manager.is_dark():
+                ts = kwargs.get("text_style")
+                if ts is None:
+                    kwargs.setdefault("color", "#FFFFFF")
+                    kwargs["text_style"] = ft.TextStyle(color="#FFFFFF")
+                elif getattr(ts, "color", None) in (None, COLOR_ON_SURFACE):
+                    kwargs["text_style"] = ft.TextStyle(
+                        color="#FFFFFF",
+                        size=getattr(ts, "size", None),
+                        weight=getattr(ts, "weight", None),
+                    )
+                    kwargs.setdefault("color", "#FFFFFF")
+                else:
+                    kwargs.setdefault("color", getattr(ts, "color", "#FFFFFF"))
+
+                if kwargs.get("hint_style") is None:
+                    kwargs["hint_style"] = ft.TextStyle(color="#94A3B8")
+                if kwargs.get("label_style") is None:
+                    kwargs["label_style"] = ft.TextStyle(color="#94A3B8")
+                if kwargs.get("bgcolor") == COLOR_SURFACE_CARD:
+                    kwargs["bgcolor"] = "#151D30"
+                kwargs.setdefault("cursor_color", "#8B5CF6")
+        except Exception:
+            pass
+        super().__init__(*args, **kwargs)
+
+
 ft.Container = CompatibleContainer
+ft.TextField = CompatibleTextField
 ft.ElevatedButton = CompatibleElevatedButton
 ft.TextButton = CompatibleTextButton
 ft.OutlinedButton = CompatibleOutlinedButton
